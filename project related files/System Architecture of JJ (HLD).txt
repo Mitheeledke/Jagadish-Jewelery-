@@ -1,0 +1,333 @@
+Create a clean, professional, modern software architecture diagram for a Jewellery Catalogue Management System named "Jagadish Jewellers".
+
+Use a white background with professional software architecture styling.
+
+Show the architecture from left to right.
+
+========================
+CLIENT LAYER
+========================
+
+Place a Visitor and an Admin on the far left.
+
+Both interact with a React Frontend.
+
+Label:
+"React Frontend"
+
+Inside the frontend include modules:
+
+• Home Page
+• Categories
+• Product Details
+• Search
+• Filters
+• Contact Page
+• Admin Dashboard
+• Authentication
+• Load More Pagination
+
+The frontend never calculates prices.
+
+It only consumes REST APIs.
+
+========================
+APPLICATION LAYER
+========================
+
+Connect the frontend to a Spring Boot Backend.
+
+Label:
+"Spring Boot REST API"
+
+Inside backend modules include:
+
+• Authentication Service
+• Product Service
+• Category Service
+• Price Calculation Service
+• Search Service
+• Admin Service
+• Activity Log Service
+• Image Service
+• Global Exception Handler
+• Validation Layer
+• Scheduler Service
+• Cache Layer
+
+Show that all business logic is inside Spring Boot.
+
+========================
+DATABASE LAYER
+========================
+
+Below backend place PostgreSQL Database.
+
+Database stores:
+
+Admins
+Products
+Categories
+Activity Logs
+Latest Gold Rate
+Latest Silver Rate
+
+Product table contains:
+
+Product ID
+Name
+Description
+Weight
+Height
+Width
+Metal
+Karat
+Brand
+Gender
+Occasion
+Making Charge
+Design Charge
+Status
+
+Images are NOT stored in database.
+
+Only Image URLs.
+
+========================
+IMAGE STORAGE
+========================
+
+On the right side place
+
+Supabase Storage
+
+Store:
+
+Original Images
+
+Show Backend fetching image URLs.
+
+Frontend loads images directly using URLs.
+
+========================
+EXTERNAL API
+========================
+
+Above backend place
+
+Gold & Silver Rate API
+
+Show a Scheduler running every 4 hours.
+
+Scheduler fetches latest Gold and Silver rates.
+
+Backend stores latest rates in PostgreSQL.
+
+During product requests Backend NEVER calls external API.
+
+Instead it uses stored rates.
+
+========================
+PRICE CALCULATION FLOW
+========================
+
+Inside backend show:
+
+Latest Metal Rate
++
+Weight
++
+Making Charge
++
+Design Charge
++
+Stone Charge (optional)
++
+GST
+
+↓
+
+Calculated Product Price
+
+↓
+
+Send to Frontend
+
+========================
+USER FLOW
+========================
+
+Visitor
+
+↓
+
+React Frontend
+
+↓
+
+REST API
+
+↓
+
+Spring Boot
+
+↓
+
+PostgreSQL
+
+↓
+
+Return Product Data
+
+↓
+
+Frontend loads Image URLs
+
+↓
+
+Supabase Storage
+
+↓
+
+Display Product Images
+
+========================
+SEARCH FLOW
+========================
+
+Search by:
+
+• Product Name
+• Category
+
+Filtering:
+
+• Category
+
+========================
+PRODUCT LOADING
+========================
+
+Home Page
+
+↓
+
+Featured Products
+
+↓
+
+First 20 Products
+
+↓
+
+User clicks
+
+"Load More"
+
+↓
+
+Next 20 Products
+
+↓
+
+Repeat until no more products.
+
+Backend uses pagination.
+
+Never loads all products together.
+
+========================
+ADMIN FLOW
+========================
+
+Admin Login
+
+↓
+
+Spring Security Authentication
+
+↓
+
+CRUD Products
+
+CRUD Categories
+
+Manage Featured Products
+
+Create Admin
+
+Hide Product
+
+Delete Product
+
+View Activity Logs
+
+========================
+LOGGING
+========================
+
+Show Activity Logs
+
+Examples:
+
+Added Product
+
+Edited Product
+
+Changed Status
+
+Created Admin
+
+Deleted Product
+
+Timestamp
+
+Admin Name
+
+========================
+PERFORMANCE
+========================
+
+Include these optimization notes:
+
+REST API
+
+Backend Pagination
+
+Caching
+
+Lazy Image Loading
+
+Scheduled API Calls
+
+Global Exception Handling
+
+SEO Friendly
+
+Responsive Design
+
+Scalable Architecture
+
+========================
+STYLE
+========================
+
+Use modern flat icons.
+
+Use professional arrows.
+
+Separate each layer using boxes.
+
+Color scheme:
+
+Blue = Frontend
+
+Green = Backend
+
+Orange = Database
+
+Purple = External Services
+
+Grey = Storage
+
+The diagram should resemble enterprise software architecture documentation used in real software companies.

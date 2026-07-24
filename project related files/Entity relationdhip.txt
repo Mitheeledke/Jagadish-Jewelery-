@@ -1,0 +1,212 @@
+Create a highly detailed, enterprise-grade Entity Relationship Diagram (ERD) for a production-ready Jewellery Catalogue Management System named "Jagadish Jewellers".
+
+Project Context:
+- Frontend: React
+- Backend: Spring Boot (Java)
+- Database: Supabase PostgreSQL
+- File Storage: Supabase Storage
+- Authentication: Admin Login
+- Product prices are calculated dynamically in the Spring Boot backend using Product, MetalRate, and PricingConfiguration tables.
+- Images are stored only in Supabase Storage. The database stores only image URLs.
+- This is a jewellery catalogue application (not an e-commerce system), so do NOT include Customer, Cart, Wishlist, Orders, Payments, Reviews, Inventory, or Shipping tables.
+
+Requirements:
+- Use Crow's Foot notation.
+- Show Primary Keys (PK) and Foreign Keys (FK).
+- Display all table attributes.
+- Show cardinality (1:1, 1:N).
+- Clearly distinguish configuration tables from transactional tables.
+- Use BIGSERIAL as the primary key for every table.
+- Include optional audit fields (created_by, updated_by) where applicable.
+- Design should resemble a professional database design document used by software architects.
+
+----------------------------------------------------
+ENTITY: Admin
+----------------------------------------------------
+id (PK, BIGSERIAL)
+full_name
+email (Unique)
+password
+role (SUPER_ADMIN, ADMIN, STAFF)
+active
+created_at
+updated_at
+
+----------------------------------------------------
+ENTITY: Category
+----------------------------------------------------
+id (PK, BIGSERIAL)
+name
+description
+image_url
+active
+created_by (FK → Admin.id, Optional)
+updated_by (FK → Admin.id, Optional)
+created_at
+updated_at
+
+----------------------------------------------------
+ENTITY: Product
+----------------------------------------------------
+id (PK, BIGSERIAL)
+product_code (Unique)
+name
+description
+category_id (FK → Category.id)
+metal_type (Gold, Silver)
+karat
+weight
+height
+width
+making_charge
+design_charge
+stone_charge
+status (ACTIVE, HIDDEN, ARCHIVED)
+featured
+created_by (FK → Admin.id)
+updated_by (FK → Admin.id)
+created_at
+updated_at
+
+----------------------------------------------------
+ENTITY: ProductImage
+----------------------------------------------------
+id (PK, BIGSERIAL)
+product_id (FK → Product.id)
+image_url
+is_primary
+display_order
+created_at
+
+(Note: image_url points to an image stored inside Supabase Storage.)
+
+----------------------------------------------------
+ENTITY: MetalRate
+----------------------------------------------------
+id (PK, BIGSERIAL)
+metal_type
+rate_per_gram
+updated_at
+
+(Note: Updated automatically by a scheduled backend job every 4 hours.)
+
+----------------------------------------------------
+ENTITY: PricingConfiguration
+----------------------------------------------------
+id (PK, BIGSERIAL)
+gst_percentage
+default_making_charge
+created_by (FK → Admin.id, Optional)
+updated_by (FK → Admin.id, Optional)
+created_at
+updated_at
+
+(Note: Used by the backend together with Product and MetalRate to dynamically calculate the final jewellery price.)
+
+----------------------------------------------------
+ENTITY: ActivityLog
+----------------------------------------------------
+id (PK, BIGSERIAL)
+admin_id (FK → Admin.id)
+action
+entity
+entity_id
+created_at
+
+----------------------------------------------------
+ENTITY: ShopInformation
+----------------------------------------------------
+id (PK, BIGSERIAL)
+shop_name
+phone
+email
+whatsapp_number
+address
+working_hours
+google_map_url
+facebook_url
+instagram_url
+created_by (FK → Admin.id, Optional)
+updated_by (FK → Admin.id, Optional)
+created_at
+updated_at
+
+----------------------------------------------------
+RELATIONSHIPS
+----------------------------------------------------
+
+Category (1)
+│
+├──────────────< Product (Many)
+
+Product (1)
+│
+├──────────────< ProductImage (Many)
+
+Admin (1)
+│
+├──────────────< Product (created_by)
+
+Admin (1)
+│
+├──────────────< Product (updated_by)
+
+Admin (1)
+│
+├──────────────< Category (created_by)
+
+Admin (1)
+│
+├──────────────< Category (updated_by)
+
+Admin (1)
+│
+├──────────────< PricingConfiguration (created_by)
+
+Admin (1)
+│
+├──────────────< PricingConfiguration (updated_by)
+
+Admin (1)
+│
+├──────────────< ShopInformation (created_by)
+
+Admin (1)
+│
+├──────────────< ShopInformation (updated_by)
+
+Admin (1)
+│
+└──────────────< ActivityLog (Many)
+
+MetalRate
+(Independent Configuration Table)
+
+PricingConfiguration
+(Independent Configuration Table)
+
+ShopInformation
+(Independent Configuration Table)
+
+----------------------------------------------------
+LAYOUT REQUIREMENTS
+----------------------------------------------------
+
+• White background with subtle professional colors.
+• Rounded table headers with modern enterprise styling.
+• Use Crow's Foot notation for all relationships.
+• Clearly label PK and FK fields.
+• Minimize line crossings.
+• Align entities logically:
+  - Core transactional tables in the center.
+  - Admin and ActivityLog on one side.
+  - Configuration tables (MetalRate, PricingConfiguration, ShopInformation) grouped together.
+• Include a legend explaining:
+  - PK
+  - FK
+  - One-to-Many relationship notation
+• Add the title:
+
+"Jagadish Jewellers – Entity Relationship Diagram (Production Database Design)"
+
+• Generate at high resolution (A3 Landscape or larger, 4K quality) suitable for software architecture documentation, academic reports, and professional presentations.
