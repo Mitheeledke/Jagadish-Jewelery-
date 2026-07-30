@@ -1,5 +1,126 @@
 package com.jagadishjewellers.backend.service.impl;
 
-public class AuthServiceImpl {
+import java.time.LocalDateTime;
 
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
+import com.jagadishjewellers.backend.dto.request.LoginRequest;
+import com.jagadishjewellers.backend.dto.request.RefreshTokenRequest;
+import com.jagadishjewellers.backend.dto.response.AdminResponse;
+import com.jagadishjewellers.backend.dto.response.LoginResponse;
+import com.jagadishjewellers.backend.entity.AdminUser;
+import com.jagadishjewellers.backend.entity.RefreshToken;
+import com.jagadishjewellers.backend.repository.AdminRepository;
+import com.jagadishjewellers.backend.repository.RefreshTokenRepository;
+import com.jagadishjewellers.backend.security.JwtService;
+import com.jagadishjewellers.backend.service.interfaces.AuthService;
+
+import jakarta.transaction.Transactional;
+import lombok.AllArgsConstructor;
+
+@Service
+@AllArgsConstructor
+public class AuthServiceImpl implements AuthService {
+
+    private final AdminRepository adminRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final AuthenticationManager authenticationManager;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtService jwtService;
+
+    @Override
+    @Transactional
+    public LoginResponse login(LoginRequest request) {
+
+        authenticationManager.authenticate(
+                new UsernamePasswordAuthenticationToken(
+                        request.getEmail(),
+                        request.getPassword()
+                )
+        );
+
+        AdminUser admin = adminRepository.findByEmail(request.getEmail())
+                .orElseThrow(() ->
+                        new UsernameNotFoundException("Admin not found"));
+
+        String accessToken = jwtService.generateAccessToken(admin);
+
+        String refreshToken = jwtService.generateRefreshToken(admin);
+
+        refreshTokenRepository.deleteByAdminUserId(admin.getId());
+
+        RefreshToken token = RefreshToken.builder()
+                .token(refreshToken)
+                .adminUser(admin)
+                .expiresAt(
+                        LocalDateTime.now().plusDays(7)
+                )
+                .build();
+
+        refreshTokenRepository.save(token);
+
+        admin.setLastLoginAt(LocalDateTime.now());
+
+        adminRepository.save(admin);
+
+        return LoginResponse.builder()
+
+                .user(toResponse(admin))
+
+                .accessToken(accessToken)
+
+                .refreshToken(refreshToken)
+
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public LoginResponse refreshToken(RefreshTokenRequest request) {
+        // TODO Auto-generated method stub
+        String requestRefreshToken = request.getRefreshToken();
+
+        RefreshToken databaseToken = refreshTokenRepository.findByToken(requestRefreshToken)
+                .orElseThrow(() -> new BadCredentialsException("Refresh token is not found in DB"));
+        AdminUser admin = databaseToken.getAdminUser();
+
+        if (!jwtService.isTokenValid(requestRefreshToken, admin) || databaseToken.getExpiresAt().isBefore(LocalDateTime.now())) {
+            refreshTokenRepository.delete(databaseToken);
+            throw new BadCredentialsException("Refresh token has expired or is invalid. Please sign in again.");
+        }
+        String newAccessToken = jwtService.generateAccessToken(admin);
+
+        return LoginResponse.builder()
+                .user(toResponse(admin))
+                .accessToken(newAccessToken)
+                .refreshToken(requestRefreshToken) // Reuse the valid refresh token (or rotate if preferred)
+                .build();
+    }
+
+
+    @Override
+    public void logout(String refreshToken) {
+        // TODO Auto-generated method stub
+        refreshTokenRepository.findByToken(refreshToken)
+                .ifPresent(refreshTokenRepository::delete);
+    }
+    // Implementation of authentication service methods
+
+    private AdminResponse toResponse(AdminUser admin){
+        return AdminResponse.builder()
+                .id(admin.getId())
+                .name(admin.getName())
+                .email(admin.getEmail())
+                .role(admin.getRole())
+                .status(admin.getStatus())
+                .avatarUrl(admin.getAvatarUrl())
+                .lastLoginAt(admin.getLastLoginAt())
+                .build();
+
+    }
 }
