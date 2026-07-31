@@ -11,23 +11,38 @@ import org.springframework.stereotype.Component;
 @ConfigurationProperties(prefix = "supabase")
 public class SupabaseStorageProperties {
 
+    /**
+     * Example:
+     * https://xxxxx.supabase.co
+     */
     private String url;
 
+    /**
+     * Service Role Key
+     */
     private String serviceRoleKey;
 
-    private Bucket bucket = new Bucket();
+    /**
+     * Storage Configuration
+     */
+    private Storage storage = new Storage();
 
     @Getter
     @Setter
-    public static class Bucket {
+    public static class Storage {
 
-        private String categories;
+        /**
+         * Bucket Name
+         * Example:
+         * jagadish-jewellers
+         */
+        private String bucket;
 
-        private String products;
-
-        private String shop;
-
-        private String banners;
+        /**
+         * Example:
+         * https://xxxxx.supabase.co/storage/v1/object/public/jagadish-jewellers
+         */
+        private String publicUrl;
 
     }
 

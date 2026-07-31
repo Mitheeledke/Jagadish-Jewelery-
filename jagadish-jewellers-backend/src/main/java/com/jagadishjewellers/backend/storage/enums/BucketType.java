@@ -10,13 +10,13 @@ public enum BucketType {
 
     BANNER("banners");
 
-    private final String folder;
+    private final String directory;
 
-    BucketType(String folder) {
-        this.folder = folder;
+    BucketType(String directory) {
+        this.directory = directory;
     }
 
-    public String getFolder() {
-        return folder;
+    public String getDirectory() {
+        return directory;
     }
 }

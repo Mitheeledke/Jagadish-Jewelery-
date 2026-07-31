@@ -12,19 +12,26 @@ public class FileNameGenerator {
     public String generate(String originalFilename,
                            BucketType bucketType) {
 
-        String extension = "";
+        String extension = getExtension(originalFilename);
 
-        int index = originalFilename.lastIndexOf(".");
+        LocalDate today = LocalDate.now();
 
-        if (index != -1) {
-            extension = originalFilename.substring(index);
+        return String.format(
+                "%s/%d/%02d/%s%s",
+                bucketType.getDirectory(),
+                today.getYear(),
+                today.getMonthValue(),
+                UUID.randomUUID(),
+                extension
+        );
+    }
+
+    private String getExtension(String filename) {
+
+        if (filename == null || !filename.contains(".")) {
+            return "";
         }
 
-        return bucketType.name().toLowerCase()
-                + "_"
-                + LocalDate.now().toString().replace("-", "")
-                + "_"
-                + UUID.randomUUID().toString().substring(0, 8)
-                + extension;
+        return filename.substring(filename.lastIndexOf("."));
     }
 }
