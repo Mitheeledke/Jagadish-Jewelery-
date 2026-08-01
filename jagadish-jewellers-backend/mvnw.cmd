@@ -89,10 +89,19 @@ if (-not (Test-Path -Path $MAVEN_M2_PATH)) {
 }
 
 $MAVEN_WRAPPER_DISTS = $null
-if ((Get-Item $MAVEN_M2_PATH).Target[0] -eq $null) {
+try {
+  $m2Item = Get-Item $MAVEN_M2_PATH
+  if ($m2Item -and $m2Item.PSIsContainer -and $m2Item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+    $target = $m2Item.Target[0]
+    if ($target) {
+      $MAVEN_WRAPPER_DISTS = "$target/wrapper/dists"
+    }
+  }
+} catch {
+  # Ignore non-symlink or missing Target property issues.
+}
+if (-not $MAVEN_WRAPPER_DISTS) {
   $MAVEN_WRAPPER_DISTS = "$MAVEN_M2_PATH/wrapper/dists"
-} else {
-  $MAVEN_WRAPPER_DISTS = (Get-Item $MAVEN_M2_PATH).Target[0] + "/wrapper/dists"
 }
 
 $MAVEN_HOME_PARENT = "$MAVEN_WRAPPER_DISTS/$distributionUrlNameMain"
