@@ -30,7 +30,6 @@ public class AuthServiceImpl implements AuthService {
     private final AdminRepository adminRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final AuthenticationManager authenticationManager;
-    private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
 
     @Override

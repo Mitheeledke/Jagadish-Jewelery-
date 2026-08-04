@@ -1,0 +1,6 @@
+{
+  "name": "Jagadish Jewellers",
+  "description": "Jagadish Jewellers luxury jewellery catalogue, daily gold rate showcase, AI jewellery concierge, visual style finder, and admin management suite.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

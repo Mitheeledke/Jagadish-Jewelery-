@@ -5,6 +5,8 @@ import lombok.*;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -61,9 +63,9 @@ public class Category extends BaseEntity {
     @Column(name = "is_active", nullable = false)
     private Boolean active = true;
 
-    @Column(name = "product_count", nullable = false)
-    private Integer productCount = 0;
-
     @Column(nullable = false)
     private Boolean deleted = false;
+
+    @OneToMany(mappedBy = "category", fetch = FetchType.LAZY)
+    private List<Product> products = new ArrayList<>();
 }
