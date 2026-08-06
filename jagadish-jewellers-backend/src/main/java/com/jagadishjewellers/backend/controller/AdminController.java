@@ -2,45 +2,81 @@ package com.jagadishjewellers.backend.controller;
 
 import com.jagadishjewellers.backend.dto.request.CreateAdminRequest;
 import com.jagadishjewellers.backend.dto.request.UpdateAdminRequest;
+import com.jagadishjewellers.backend.dto.response.AdminResponse;
+import com.jagadishjewellers.backend.dto.response.ApiResponse;
+import com.jagadishjewellers.backend.service.interfaces.AdminService;
 import jakarta.validation.Valid;
-import org.springframework.http.ResponseEntity;
+import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.Map;
+import java.util.List;
+import java.util.UUID;
 
 @RestController
-@RequestMapping("/api/admin")
+@RequestMapping("/api/v1/admins")
+@RequiredArgsConstructor
 public class AdminController {
 
+    private final AdminService adminService;
+
     @GetMapping
-    public ResponseEntity<Map<String, Object>> getAllAdmins() {
-        return ResponseEntity.ok(Map.of("message", "Admin listing endpoint is ready"));
+    public ApiResponse<List<AdminResponse>> getAllAdmins() {
+
+        return ApiResponse.<List<AdminResponse>>builder()
+                .success(true)
+                .message("Admins fetched successfully.")
+                .data(adminService.getAllAdmins())
+                .build();
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Map<String, Object>> getAdminById(@PathVariable Long id) {
-        return ResponseEntity.ok(Map.of("message", "Admin detail endpoint is ready", "id", id));
+    public ApiResponse<AdminResponse> getAdminById(
+            @PathVariable UUID id
+    ) {
+
+        return ApiResponse.<AdminResponse>builder()
+                .success(true)
+                .message("Admin fetched successfully.")
+                .data(adminService.getAdminById(id))
+                .build();
     }
 
     @PostMapping
-    public ResponseEntity<Map<String, Object>> createAdmin(@Valid @RequestBody CreateAdminRequest request) {
-        return ResponseEntity.ok(Map.of(
-                "message", "Admin creation endpoint is ready",
-                "email", request.getEmail()
-        ));
+    public ApiResponse<AdminResponse> createAdmin(
+            @Valid @RequestBody CreateAdminRequest request
+    ) {
+
+        return ApiResponse.<AdminResponse>builder()
+                .success(true)
+                .message("Admin created successfully.")
+                .data(adminService.createAdmin(request))
+                .build();
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<Map<String, Object>> updateAdmin(@PathVariable Long id,
-                                                           @Valid @RequestBody UpdateAdminRequest request) {
-        return ResponseEntity.ok(Map.of(
-                "message", "Admin update endpoint is ready",
-                "id", id
-        ));
+    public ApiResponse<AdminResponse> updateAdmin(
+            @PathVariable UUID id,
+            @Valid @RequestBody UpdateAdminRequest request
+    ) {
+
+        return ApiResponse.<AdminResponse>builder()
+                .success(true)
+                .message("Admin updated successfully.")
+                .data(adminService.updateAdmin(id, request))
+                .build();
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Map<String, Object>> deleteAdmin(@PathVariable Long id) {
-        return ResponseEntity.ok(Map.of("message", "Admin deletion endpoint is ready", "id", id));
+    public ApiResponse<Void> deleteAdmin(
+            @PathVariable UUID id
+    ) {
+
+        adminService.deleteAdmin(id);
+
+        return ApiResponse.<Void>builder()
+                .success(true)
+                .message("Admin deleted successfully.")
+                .data(null)
+                .build();
     }
 }

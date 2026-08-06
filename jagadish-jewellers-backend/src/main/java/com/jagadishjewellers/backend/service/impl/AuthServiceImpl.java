@@ -6,7 +6,6 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.jagadishjewellers.backend.dto.request.LoginRequest;
@@ -81,7 +80,6 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public LoginResponse refreshToken(RefreshTokenRequest request) {
-        // TODO Auto-generated method stub
         String requestRefreshToken = request.getRefreshToken();
 
         RefreshToken databaseToken = refreshTokenRepository.findByToken(requestRefreshToken)
@@ -103,8 +101,7 @@ public class AuthServiceImpl implements AuthService {
 
 
     @Override
-    public void logout(String refreshToken) {
-        // TODO Auto-generated method stub
+    public void logout(String refreshToken) { 
         refreshTokenRepository.findByToken(refreshToken)
                 .ifPresent(refreshTokenRepository::delete);
     }

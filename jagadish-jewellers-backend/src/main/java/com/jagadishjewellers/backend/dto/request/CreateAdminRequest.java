@@ -11,18 +11,18 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class CreateAdminRequest {
+public class CreateAdminRequest{
 
-    @NotBlank
+    @NotBlank(message="name is required")
     private String name;
 
     @Email
-    @NotBlank
+    @NotBlank(message="email is required")
     private String email;
 
-    @NotBlank
+    @NotBlank(message="password is required")
     private String password;
 
-    @NotNull
+    @NotNull(message="role is required")
     private Role role;
 }

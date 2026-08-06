@@ -26,8 +26,6 @@ public class CategoryResponse {
 
     private Boolean active;
 
-    private Integer productCount;
-
     private LocalDateTime createdAt;
 
     private LocalDateTime updatedAt;

@@ -14,15 +14,11 @@ import java.util.UUID;
 
 @Getter
 @Setter
-@Builder
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
 @Table(
-        name = "admin_users",
-        uniqueConstraints = {
-                @UniqueConstraint(columnNames = "email")
-        }
+        name = "admin_users"
 )
 public class AdminUser extends BaseEntity implements UserDetails { // Added implements UserDetails
 
