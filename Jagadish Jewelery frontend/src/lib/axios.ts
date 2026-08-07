@@ -1,6 +1,7 @@
 import axios from "axios";
 
-const API_BASE_URL = (import.meta as any).env?.VITE_API_BASE_URL || "/api/v1";
+const rawBaseUrl = (import.meta as any).env?.VITE_API_BASE_URL || "http://localhost:8080/api/v1";
+const API_BASE_URL = rawBaseUrl.replace(/\/$/, "");
 
 export const api = axios.create({
   baseURL: API_BASE_URL,
@@ -21,9 +22,20 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Response interceptor for token refresh / 401 management
+// Response interceptor for unwrapping standard wrapper and token refresh / 401 management
 api.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    // Automatically unwrap standard response wrapper { success: true, message: "...", data: ... }
+    if (
+      response.data &&
+      typeof response.data === "object" &&
+      "success" in response.data &&
+      "data" in response.data
+    ) {
+      response.data = response.data.data;
+    }
+    return response;
+  },
   async (error) => {
     const originalRequest = error.config;
 
@@ -36,13 +48,17 @@ api.interceptors.response.use(
           const res = await axios.post(`${API_BASE_URL}/auth/refresh`, {
             refreshToken,
           });
-          const { accessToken, refreshToken: newRefresh } = res.data;
+
+          // Handle if refresh endpoint returns wrapper or direct object
+          const rawData = res.data?.data ? res.data.data : res.data;
+          const { accessToken, refreshToken: newRefresh } = rawData;
+
           localStorage.setItem("jj_access_token", accessToken);
           localStorage.setItem("jj_refresh_token", newRefresh);
 
           originalRequest.headers.Authorization = `Bearer ${accessToken}`;
           return api(originalRequest);
-        } catch (refreshErr) {
+        } catch {
           localStorage.removeItem("jj_access_token");
           localStorage.removeItem("jj_refresh_token");
           localStorage.removeItem("jj_user");

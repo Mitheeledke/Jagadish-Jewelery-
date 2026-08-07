@@ -1,7 +1,28 @@
-export type GoldPurity = "24K" | "22K" | "18K" | "14K" | "Silver" | "Platinum" | "999 Fine";
-export type MetalType = "Yellow Gold" | "Rose Gold" | "White Gold" | "Platinum" | "Silver";
-export type MakingChargeType = "percentage" | "fixed_per_gram";
-export type AdminRole = "SUPER_ADMIN" | "CATALOGUE_MANAGER" | "VIEWER";
+export type Purity = "K24" | "K22" | "K18" | "K14" | "SILVER_999" | "SILVER_925" | "24K" | "22K" | "18K" | "14K" | "Silver" | "Platinum" | "999 Fine";
+export type GoldPurity = Purity; // Alias for backward compatibility
+
+export type MetalType = "GOLD" | "SILVER" | "PLATINUM" | "DIAMOND" | "Yellow Gold" | "Rose Gold" | "White Gold" | "Platinum" | "Silver";
+
+export type MakingChargeType = "PERCENTAGE" | "FIXED" | "percentage" | "fixed_per_gram";
+
+export type Role = "SUPER_ADMIN" | "CATALOGUE_MANAGER" | "VIEWER";
+export type AdminRole = Role; // Alias for backward compatibility
+
+export type AdminStatus = "ACTIVE" | "INACTIVE" | "DELETED" | "active" | "inactive";
+
+export interface Category {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  imageUrl?: string;
+  image?: string; // Compatibility alias
+  productCount?: number;
+  displayOrder: number;
+  active?: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
 
 export interface Product {
   id: string;
@@ -9,19 +30,24 @@ export interface Product {
   title: string;
   subtitle: string;
   categoryId: string;
-  categoryName: string;
-  purity: GoldPurity;
+  categoryName?: string;
+  purity: Purity;
   metal: MetalType;
   grossWeight: number; // in grams
   netWeight: number; // in grams
   gemstoneWeight: number; // in grams/carats
   gemstoneDetails: string;
-  makingChargesType: MakingChargeType;
+  makingChargeType?: MakingChargeType;
+  makingChargesType?: MakingChargeType; // Compatibility alias
   makingChargeValue: number;
-  isFeatured: boolean;
-  isNewArrival: boolean;
+  featured?: boolean;
+  isFeatured?: boolean; // Compatibility alias
+  newArrival?: boolean;
+  isNewArrival?: boolean; // Compatibility alias
   inStock: boolean;
-  images: string[];
+  imageUrls?: string[];
+  images?: string[]; // Compatibility alias
+  primaryImageUrl?: string;
   primaryImageIndex: number;
   description: string;
   tags: string[];
@@ -29,39 +55,31 @@ export interface Product {
   updatedAt: string;
 }
 
-export interface Category {
-  id: string;
-  name: string;
-  slug: string;
-  description: string;
-  image: string;
-  productCount: number;
-  displayOrder: number;
-}
-
 export interface PricingRate {
-  id: string;
-  metalType: string;
-  purity: GoldPurity;
+  id?: string;
+  metalType: MetalType;
+  purity: Purity;
   ratePerGram: number;
   currency: string;
-  lastUpdated: string;
-  updatedBy: string;
+  lastUpdated?: string;
+  updatedBy?: string;
 }
 
 export interface PricingConfig {
   rates: PricingRate[];
   defaultMakingChargePercent: number;
   gstPercent: number;
+  currency?: string;
   lastUpdated: string;
 }
 
 export interface ShopInfo {
+  id?: string;
   name: string;
   tagline: string;
   address: string;
   phone: string;
-  altPhone: string;
+  altPhone?: string | null;
   email: string;
   whatsapp: string;
   workingHours: string;
@@ -70,27 +88,43 @@ export interface ShopInfo {
   instagramUrl: string;
   facebookUrl: string;
   createdYear: number;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface AdminUser {
   id: string;
   name: string;
   email: string;
-  role: AdminRole;
-  avatar: string;
-  status: "active" | "inactive";
-  lastLogin: string;
+  role: Role;
+  avatarUrl?: string | null;
+  avatar?: string; // Compatibility alias
+  status: AdminStatus;
+  lastLoginAt?: string | null;
+  lastLogin?: string; // Compatibility alias
 }
 
 export interface ActivityLog {
   id: string;
-  adminId: string;
-  adminName: string;
+  performedById?: string;
+  performedByName?: string;
+  adminId?: string; // Compatibility alias
+  adminName?: string; // Compatibility alias
   action: string;
   entityType?: string;
-  details: string;
-  timestamp: string;
+  targetEntityId?: string;
+  title?: string;
+  details?: string;
+  description?: string;
+  timestamp?: string; // Compatibility alias
   ipAddress: string;
+  createdAt?: string;
+}
+
+export interface ApiResponse<T> {
+  success: boolean;
+  message: string;
+  data: T;
 }
 
 export interface PaginatedResponse<T> {
@@ -99,6 +133,14 @@ export interface PaginatedResponse<T> {
   page: number;
   limit: number;
   totalPages: number;
+}
+
+export interface SpringPaginatedResponse<T> {
+  content: T[];
+  totalElements: number;
+  totalPages: number;
+  size: number;
+  number: number;
 }
 
 export interface AuthResponse {

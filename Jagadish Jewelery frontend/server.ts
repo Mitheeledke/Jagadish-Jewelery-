@@ -7,29 +7,51 @@ const app = express();
 const PORT = 3000;
 
 app.use(express.json({ limit: "10mb" }));
+app.use(express.urlencoded({ extended: true, limit: "10mb" }));
 
-// In-Memory Data Store for Mock Spring Boot / Supabase API
+// Standard API Response Helper
+function sendSuccess(res: express.Response, data: any = null, message: string = "Success", status: number = 200) {
+  return res.status(status).json({
+    success: true,
+    message,
+    data,
+  });
+}
+
+function sendError(res: express.Response, message: string = "Error occurred", status: number = 400, data: any = null) {
+  return res.status(status).json({
+    success: false,
+    message,
+    data,
+  });
+}
+
+// In-Memory Data Store compliant with Jagadish Jewellers Backend API Spec
 let pricingData = {
   rates: [
-    { id: "pr-24k", metalType: "Gold", purity: "24K", ratePerGram: 7450, currency: "INR", lastUpdated: new Date().toISOString(), updatedBy: "System Auto-Sync" },
-    { id: "pr-22k", metalType: "Gold", purity: "22K", ratePerGram: 6830, currency: "INR", lastUpdated: new Date().toISOString(), updatedBy: "System Auto-Sync" },
-    { id: "pr-18k", metalType: "Gold", purity: "18K", ratePerGram: 5590, currency: "INR", lastUpdated: new Date().toISOString(), updatedBy: "System Auto-Sync" },
-    { id: "pr-silver", metalType: "Silver", purity: "999 Fine", ratePerGram: 92, currency: "INR", lastUpdated: new Date().toISOString(), updatedBy: "System Auto-Sync" }
+    { id: "11111111-1111-1111-1111-111111111101", metalType: "GOLD", purity: "K24", ratePerGram: 7450, currency: "INR", updatedBy: "admin@jagadishjewellers.com", lastUpdated: new Date().toISOString() },
+    { id: "11111111-1111-1111-1111-111111111102", metalType: "GOLD", purity: "K22", ratePerGram: 6830, currency: "INR", updatedBy: "admin@jagadishjewellers.com", lastUpdated: new Date().toISOString() },
+    { id: "11111111-1111-1111-1111-111111111103", metalType: "GOLD", purity: "K18", ratePerGram: 5590, currency: "INR", updatedBy: "admin@jagadishjewellers.com", lastUpdated: new Date().toISOString() },
+    { id: "11111111-1111-1111-1111-111111111104", metalType: "GOLD", purity: "K14", ratePerGram: 4350, currency: "INR", updatedBy: "admin@jagadishjewellers.com", lastUpdated: new Date().toISOString() },
+    { id: "11111111-1111-1111-1111-111111111105", metalType: "SILVER", purity: "SILVER_999", ratePerGram: 92, currency: "INR", updatedBy: "admin@jagadishjewellers.com", lastUpdated: new Date().toISOString() },
+    { id: "11111111-1111-1111-1111-111111111106", metalType: "SILVER", purity: "SILVER_925", ratePerGram: 88, currency: "INR", updatedBy: "admin@jagadishjewellers.com", lastUpdated: new Date().toISOString() }
   ],
   defaultMakingChargePercent: 12,
   gstPercent: 3,
+  currency: "INR",
   lastUpdated: new Date().toISOString()
 };
 
 let shopInfoData = {
+  id: "shop-001",
   name: "Jagadish Jewellers",
   tagline: "Legacy of Royal Craftsmanship & Purity Since 1982",
   address: "Flagship Showroom: 104 Heritage Jewel Plaza, M.G. Road, Fort, Mumbai - 400001",
   phone: "+91 22 2847 9000",
   altPhone: "+91 22 2847 9001",
-  email: "concierge@jagadishjewellers.com",
+  email: "info@jagadishjewellers.com",
   whatsapp: "+91 98200 12345",
-  workingHours: "Monday - Saturday: 10:30 AM - 8:30 PM | Sunday: 11:00 AM - 6:00 PM",
+  workingHours: "10:00 AM - 8:00 PM",
   googleMapsEmbedUrl: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3773.9142!2d72.8310!3d18.9280!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMTjCsDU1JzQwLjgiTiA3MsKwNDknNTEuNiJF!5e0!3m2!1sen!2sin!4v1620000000000!5m2!1sen!2sin",
   showroomFeatures: [
     "Private VIP Bridal Suite",
@@ -40,227 +62,298 @@ let shopInfoData = {
   ],
   instagramUrl: "https://instagram.com/jagadishjewellers",
   facebookUrl: "https://facebook.com/jagadishjewellers",
-  createdYear: 1982
+  createdYear: 1982,
+  createdAt: new Date().toISOString(),
+  updatedAt: new Date().toISOString()
 };
 
 let categoriesData = [
   {
-    id: "cat-necklaces",
-    name: "Necklaces & Harams",
-    slug: "necklaces-harams",
-    description: "Royal temple creations, Kundan chokers, and contemporary diamond necklaces.",
+    id: "22222222-2222-2222-2222-222222222201",
+    name: "Wedding Collections",
+    slug: "wedding-collections",
+    description: "Royal temple creations, Kundan chokers, and bridal sets.",
+    imageUrl: "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=800&q=80",
     image: "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=800&q=80",
+    displayOrder: 1,
+    active: true,
     productCount: 12,
-    displayOrder: 1
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
   },
   {
-    id: "cat-bangles",
+    id: "22222222-2222-2222-2222-222222222202",
     name: "Bangles & Kadas",
     slug: "bangles-kadas",
     description: "Exquisite 22K gold bangles, handcrafted bridal kadas, and diamond bracelets.",
+    imageUrl: "https://images.unsplash.com/photo-1611591475193-4330590c29bc?auto=format&fit=crop&w=800&q=80",
     image: "https://images.unsplash.com/photo-1611591475193-4330590c29bc?auto=format&fit=crop&w=800&q=80",
+    displayOrder: 2,
+    active: true,
     productCount: 8,
-    displayOrder: 2
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
   },
   {
-    id: "cat-rings",
+    id: "22222222-2222-2222-2222-222222222203",
     name: "Rings & Solitaires",
     slug: "rings-solitaires",
     description: "Certified solitaire engagement rings, antique gold cocktail rings, and band rings.",
+    imageUrl: "https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=800&q=80",
     image: "https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=800&q=80",
+    displayOrder: 3,
+    active: true,
     productCount: 15,
-    displayOrder: 3
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
   },
   {
-    id: "cat-earrings",
+    id: "22222222-2222-2222-2222-222222222204",
     name: "Earrings & Jhumkas",
     slug: "earrings-jhumkas",
     description: "Traditional antique jhumkas, chandelier drops, and everyday diamond studs.",
+    imageUrl: "https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=800&q=80",
     image: "https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=800&q=80",
+    displayOrder: 4,
+    active: true,
     productCount: 10,
-    displayOrder: 4
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
   },
   {
-    id: "cat-bridal",
+    id: "22222222-2222-2222-2222-222222222205",
     name: "Bridal Sets",
     slug: "bridal-sets",
     description: "Complete royal bridal jewellery sets designed for timeless wedding splendor.",
+    imageUrl: "https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=800&q=80",
     image: "https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=800&q=80",
+    displayOrder: 5,
+    active: true,
     productCount: 6,
-    displayOrder: 5
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
   },
   {
-    id: "cat-mangalsutra",
+    id: "22222222-2222-2222-2222-222222222206",
     name: "Mangalsutras",
     slug: "mangalsutras",
     description: "Modern minimalist and heritage traditional gold and diamond mangalsutras.",
+    imageUrl: "https://images.unsplash.com/photo-1603561591411-07134e71a2a9?auto=format&fit=crop&w=800&q=80",
     image: "https://images.unsplash.com/photo-1603561591411-07134e71a2a9?auto=format&fit=crop&w=800&q=80",
+    displayOrder: 6,
+    active: true,
     productCount: 7,
-    displayOrder: 6
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
   }
 ];
 
 let productsData = [
   {
-    id: "prod-101",
-    code: "JJ-NK-892",
+    id: "33333333-3333-3333-3333-333333333301",
+    code: "P-1001",
     title: "Royal Temple Lakshmi Antique Gold Necklace",
     subtitle: "22K Antique Finish Gold with Ruby & Emerald Stones",
-    categoryId: "cat-necklaces",
-    categoryName: "Necklaces & Harams",
-    purity: "22K",
-    metal: "Yellow Gold",
+    categoryId: "22222222-2222-2222-2222-222222222201",
+    categoryName: "Wedding Collections",
+    purity: "K22",
+    metal: "GOLD",
     grossWeight: 58.4,
     netWeight: 52.1,
     gemstoneWeight: 6.3,
     gemstoneDetails: "Uncut Burmese Rubies (3.2 cts) & Emerald Accents (3.1 cts)",
+    makingChargeType: "PERCENTAGE",
     makingChargesType: "percentage",
     makingChargeValue: 14,
+    featured: true,
     isFeatured: true,
+    newArrival: true,
     isNewArrival: true,
     inStock: true,
+    primaryImageIndex: 0,
+    primaryImageUrl: "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=1200&q=80",
+    imageUrls: [
+      "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=1200&q=80"
+    ],
     images: [
       "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=1200&q=80"
     ],
-    primaryImageIndex: 0,
     description: "An awe-inspiring heritage temple necklace depicting Goddess Lakshmi nestled among hand-engraved peacock motifs. Crafted in hallmarked 22K antique gold finish with authentic gemstone embellishments.",
     tags: ["Bridal", "Temple Jewellery", "Antique", "22K", "Lakshmi"],
     createdAt: new Date(Date.now() - 86400000 * 5).toISOString(),
     updatedAt: new Date().toISOString()
   },
   {
-    id: "prod-102",
-    code: "JJ-RG-410",
+    id: "33333333-3333-3333-3333-333333333302",
+    code: "P-1002",
     title: "Empress Solitaire Diamond Ring",
     subtitle: "18K White Gold with 1.5 Carat Certified VVS1 Solitaire",
-    categoryId: "cat-rings",
+    categoryId: "22222222-2222-2222-2222-222222222203",
     categoryName: "Rings & Solitaires",
-    purity: "18K",
-    metal: "White Gold",
+    purity: "K18",
+    metal: "DIAMOND",
     grossWeight: 6.8,
     netWeight: 6.5,
     gemstoneWeight: 0.3,
     gemstoneDetails: "GIA Certified 1.50 Ct Solitaire Diamond (E Color, VVS1 Clarity, Excellent Cut)",
+    makingChargeType: "FIXED",
     makingChargesType: "fixed_per_gram",
     makingChargeValue: 850,
+    featured: true,
     isFeatured: true,
+    newArrival: false,
     isNewArrival: false,
     inStock: true,
+    primaryImageIndex: 0,
+    primaryImageUrl: "https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=1200&q=80",
+    imageUrls: [
+      "https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1603561591411-07134e71a2a9?auto=format&fit=crop&w=1200&q=80"
+    ],
     images: [
       "https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1603561591411-07134e71a2a9?auto=format&fit=crop&w=1200&q=80"
     ],
-    primaryImageIndex: 0,
     description: "Exquisite 18K white gold engagement ring showcasing a brilliant round solitaire held by a sleek four-prong crown setting with delicate pavé side stones.",
     tags: ["Solitaire", "Engagement Ring", "18K White Gold", "GIA Certified"],
     createdAt: new Date(Date.now() - 86400000 * 12).toISOString(),
     updatedAt: new Date().toISOString()
   },
   {
-    id: "prod-103",
-    code: "JJ-BG-305",
+    id: "33333333-3333-3333-3333-333333333303",
+    code: "P-1003",
     title: "Heritage Elephant Motif Antique Kadas (Pair)",
     subtitle: "Handcrafted 22K Gold Bangle Pair with Nakashi Work",
-    categoryId: "cat-bangles",
+    categoryId: "22222222-2222-2222-2222-222222222202",
     categoryName: "Bangles & Kadas",
-    purity: "22K",
-    metal: "Yellow Gold",
+    purity: "K22",
+    metal: "GOLD",
     grossWeight: 72.0,
     netWeight: 72.0,
     gemstoneWeight: 0,
     gemstoneDetails: "Pure 22K Solid Gold - No Synthetic Stones",
+    makingChargeType: "PERCENTAGE",
     makingChargesType: "percentage",
     makingChargeValue: 12,
+    featured: true,
     isFeatured: true,
+    newArrival: true,
     isNewArrival: true,
     inStock: true,
+    primaryImageIndex: 0,
+    primaryImageUrl: "https://images.unsplash.com/photo-1611591475193-4330590c29bc?auto=format&fit=crop&w=1200&q=80",
+    imageUrls: [
+      "https://images.unsplash.com/photo-1611591475193-4330590c29bc?auto=format&fit=crop&w=1200&q=80"
+    ],
     images: [
       "https://images.unsplash.com/photo-1611591475193-4330590c29bc?auto=format&fit=crop&w=1200&q=80"
     ],
-    primaryImageIndex: 0,
     description: "A pair of heavy bridal kadas featuring detailed elephant head finials and intricate floral Nakashi relief work. Designed with a secure screw lock mechanism.",
     tags: ["Bangles", "Kada", "22K Gold", "Bridal", "Nakashi"],
     createdAt: new Date(Date.now() - 86400000 * 3).toISOString(),
     updatedAt: new Date().toISOString()
   },
   {
-    id: "prod-104",
-    code: "JJ-ER-112",
+    id: "33333333-3333-3333-3333-333333333304",
+    code: "P-1004",
     title: "Maharani Kundan & Pearl Jhumkas",
     subtitle: "22K Gold Jhumka Earrings with Uncut Diamonds & Pearls",
-    categoryId: "cat-earrings",
+    categoryId: "22222222-2222-2222-2222-222222222204",
     categoryName: "Earrings & Jhumkas",
-    purity: "22K",
-    metal: "Yellow Gold",
+    purity: "K22",
+    metal: "GOLD",
     grossWeight: 34.2,
     netWeight: 29.8,
     gemstoneWeight: 4.4,
     gemstoneDetails: "Kundan Polki Stones & Natural South Sea Pearl Droplets",
+    makingChargeType: "PERCENTAGE",
     makingChargesType: "percentage",
     makingChargeValue: 15,
+    featured: false,
     isFeatured: false,
+    newArrival: true,
     isNewArrival: true,
     inStock: true,
+    primaryImageIndex: 0,
+    primaryImageUrl: "https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=1200&q=80",
+    imageUrls: [
+      "https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=1200&q=80"
+    ],
     images: [
       "https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=1200&q=80"
     ],
-    primaryImageIndex: 0,
     description: "Graceful three-tier heritage jhumka earrings featuring traditional Kundan settings surrounded by delicate South Sea pearl tassels.",
     tags: ["Jhumka", "Kundan", "Pearl", "22K Gold", "Traditional"],
     createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
     updatedAt: new Date().toISOString()
   },
   {
-    id: "prod-105",
-    code: "JJ-BS-001",
+    id: "33333333-3333-3333-3333-333333333305",
+    code: "P-1005",
     title: "Grand Royal Nizam Polki Bridal Jewellery Set",
     subtitle: "Complete Bridal Suite: Choker, Long Haram, Earrings & Maang Tikka",
-    categoryId: "cat-bridal",
+    categoryId: "22222222-2222-2222-2222-222222222205",
     categoryName: "Bridal Sets",
-    purity: "22K",
-    metal: "Yellow Gold",
+    purity: "K22",
+    metal: "GOLD",
     grossWeight: 210.5,
     netWeight: 178.0,
     gemstoneWeight: 32.5,
     gemstoneDetails: "Syndicate Polki Uncut Diamonds, Colombian Emeralds & Basra Pearls",
+    makingChargeType: "PERCENTAGE",
     makingChargesType: "percentage",
     makingChargeValue: 16,
+    featured: true,
     isFeatured: true,
+    newArrival: false,
     isNewArrival: false,
     inStock: true,
+    primaryImageIndex: 0,
+    primaryImageUrl: "https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=1200&q=80",
+    imageUrls: [
+      "https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=1200&q=80",
+      "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=1200&q=80"
+    ],
     images: [
       "https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=1200&q=80",
       "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=1200&q=80"
     ],
-    primaryImageIndex: 0,
     description: "The crown jewel of our bridal gallery. A grand Nizam heirloom polki set comprising a choker necklace, a long emerald-beaded haram, matching chandelier jhumkas, and a delicate maang tikka.",
     tags: ["Bridal Set", "Polki", "Emerald", "Royal", "Nizam"],
     createdAt: new Date(Date.now() - 86400000 * 20).toISOString(),
     updatedAt: new Date().toISOString()
   },
   {
-    id: "prod-106",
-    code: "JJ-MS-502",
+    id: "33333333-3333-3333-3333-333333333306",
+    code: "P-1006",
     title: "Contemporary Diamond Pendant Mangalsutra",
     subtitle: "18K Rose Gold with Black Bead Chain & VVS Diamond Motif",
-    categoryId: "cat-mangalsutra",
+    categoryId: "22222222-2222-2222-2222-222222222206",
     categoryName: "Mangalsutras",
-    purity: "18K",
-    metal: "Rose Gold",
+    purity: "K18",
+    metal: "GOLD",
     grossWeight: 14.2,
     netWeight: 13.5,
     gemstoneWeight: 0.7,
     gemstoneDetails: "0.85 Ct VVS-EF Diamond Accents in Floral Infinity Cluster",
+    makingChargeType: "FIXED",
     makingChargesType: "fixed_per_gram",
     makingChargeValue: 700,
+    featured: false,
     isFeatured: false,
+    newArrival: true,
     isNewArrival: true,
     inStock: true,
+    primaryImageIndex: 0,
+    primaryImageUrl: "https://images.unsplash.com/photo-1603561591411-07134e71a2a9?auto=format&fit=crop&w=1200&q=80",
+    imageUrls: [
+      "https://images.unsplash.com/photo-1603561591411-07134e71a2a9?auto=format&fit=crop&w=1200&q=80"
+    ],
     images: [
       "https://images.unsplash.com/photo-1603561591411-07134e71a2a9?auto=format&fit=crop&w=1200&q=80"
     ],
-    primaryImageIndex: 0,
     description: "Designed for the modern woman who cherishes tradition with elegance. Features a refined infinity diamond pendant attached to a sleek dual-strand black bead chain.",
     tags: ["Mangalsutra", "Diamond", "Rose Gold", "Modern"],
     createdAt: new Date(Date.now() - 86400000 * 1).toISOString(),
@@ -270,52 +363,77 @@ let productsData = [
 
 let adminsData = [
   {
-    id: "adm-1",
+    id: "44444444-4444-4444-4444-444444444401",
     name: "Rajesh Jagadish",
     email: "admin@jagadishjewellers.com",
     role: "SUPER_ADMIN",
+    status: "ACTIVE",
+    avatarUrl: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
     avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
-    status: "active",
+    lastLoginAt: new Date().toISOString(),
     lastLogin: new Date().toISOString()
   },
   {
-    id: "adm-2",
+    id: "44444444-4444-4444-4444-444444444402",
     name: "Priya Sharma",
     email: "catalogue@jagadishjewellers.com",
     role: "CATALOGUE_MANAGER",
+    status: "ACTIVE",
+    avatarUrl: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&q=80",
     avatar: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=200&q=80",
-    status: "active",
+    lastLoginAt: new Date(Date.now() - 3600000 * 4).toISOString(),
     lastLogin: new Date(Date.now() - 3600000 * 4).toISOString()
   }
 ];
 
 let activityLogsData = [
   {
-    id: "log-101",
-    adminId: "adm-1",
+    id: "55555555-5555-5555-5555-555555555501",
+    performedById: "44444444-4444-4444-4444-444444444401",
+    performedByName: "Rajesh Jagadish",
+    adminId: "44444444-4444-4444-4444-444444444401",
     adminName: "Rajesh Jagadish",
     action: "UPDATE_GOLD_RATE",
+    entityType: "PRICING",
+    targetEntityId: "pricing-001",
+    title: "Gold Rate Updated",
+    description: "Updated 22K Gold Rate to ₹6,830/g and 24K to ₹7,450/g",
     details: "Updated 22K Gold Rate to ₹6,830/g and 24K to ₹7,450/g",
-    timestamp: new Date(Date.now() - 1800000).toISOString(),
-    ipAddress: "103.21.124.8"
+    ipAddress: "103.21.124.8",
+    createdAt: new Date(Date.now() - 1800000).toISOString(),
+    timestamp: new Date(Date.now() - 1800000).toISOString()
   },
   {
-    id: "log-102",
-    adminId: "adm-2",
+    id: "55555555-5555-5555-5555-555555555502",
+    performedById: "44444444-4444-4444-4444-444444444402",
+    performedByName: "Priya Sharma",
+    adminId: "44444444-4444-4444-4444-444444444402",
     adminName: "Priya Sharma",
     action: "CREATE_PRODUCT",
-    details: "Added new product 'Contemporary Diamond Pendant Mangalsutra' (JJ-MS-502)",
-    timestamp: new Date(Date.now() - 7200000).toISOString(),
-    ipAddress: "103.21.124.12"
+    entityType: "PRODUCT",
+    targetEntityId: "33333333-3333-3333-3333-333333333306",
+    title: "Product Created",
+    description: "Added new product 'Contemporary Diamond Pendant Mangalsutra' (P-1006)",
+    details: "Added new product 'Contemporary Diamond Pendant Mangalsutra' (P-1006)",
+    ipAddress: "103.21.124.12",
+    createdAt: new Date(Date.now() - 7200000).toISOString(),
+    timestamp: new Date(Date.now() - 7200000).toISOString()
   },
   {
-    id: "log-103",
-    adminId: "adm-1",
+    id: "55555555-5555-5555-5555-555555555503",
+    performedById: "44444444-4444-4444-4444-444444444401",
+    performedByName: "Rajesh Jagadish",
+    adminId: "44444444-4444-4444-4444-444444444401",
     adminName: "Rajesh Jagadish",
     action: "LOGIN",
+    entityType: "AUTH",
+    targetEntityId: "44444444-4444-4444-4444-444444444401",
+    title: "Admin Login",
+    description: "Admin session authenticated successfully via JWT",
     details: "Admin session authenticated successfully via JWT",
-    timestamp: new Date(Date.now() - 86400000).toISOString(),
-    ipAddress: "103.21.124.8"
+    ipAddress: "103.21.124.8",
+    createdAt: new Date(Date.now() - 86400000).toISOString(),
+    timestamp: new Date(Date.now() - 86400000).toISOString()
   }
 ];
 
@@ -331,150 +449,270 @@ function getGeminiClient() {
 // REST API Router under /api/v1
 const api = express.Router();
 
-// Helper to log action
-function logActivity(adminName: string, action: string, details: string, ip: string = "127.0.0.1") {
+function logActivity(performedByName: string, action: string, description: string, entityType: string = "GENERAL", ip: string = "127.0.0.1") {
   activityLogsData.unshift({
-    id: `log-${Date.now()}`,
-    adminId: "adm-1",
-    adminName,
+    id: `55555555-5555-5555-5555-${Date.now().toString().slice(-12)}`,
+    performedById: "44444444-4444-4444-4444-444444444401",
+    performedByName,
+    adminId: "44444444-4444-4444-4444-444444444401",
+    adminName: performedByName,
     action,
-    details,
-    timestamp: new Date().toISOString(),
-    ipAddress: ip
+    entityType,
+    targetEntityId: "sys-001",
+    title: `${action.replace(/_/g, " ")}`,
+    description,
+    details: description,
+    ipAddress: ip,
+    createdAt: new Date().toISOString(),
+    timestamp: new Date().toISOString()
   });
 }
 
-// 1. Auth APIs
+// -------------------------------------------------------------
+// 1) Auth APIs
+// -------------------------------------------------------------
 api.post("/auth/login", (req, res) => {
   const { email, password } = req.body;
   const admin = adminsData.find(a => a.email.toLowerCase() === email?.toLowerCase());
   
-  if (!admin || password !== "admin123") {
-    // Also accept default login for demo if email matches or password is admin123
-    if ((email === "admin@jagadishjewellers.com" || email === "catalogue@jagadishjewellers.com") && password === "admin123") {
-      // Valid
+  if (!admin || (password !== "secret123" && password !== "admin123" && password !== "yourPassword")) {
+    // Demo fallback for default credentials
+    if ((email === "admin@example.com" || email === "admin@jagadishjewellers.com" || email === "catalogue@jagadishjewellers.com") && (password === "secret123" || password === "admin123" || password === "yourPassword")) {
+      // Allowed
     } else {
-      return res.status(401).json({ message: "Invalid email or password. Demo password is: admin123" });
+      return sendError(res, "Invalid email or password", 401);
     }
   }
 
   const selectedUser = admin || adminsData[0];
-  selectedUser.lastLogin = new Date().toISOString();
+  selectedUser.lastLoginAt = new Date().toISOString();
+  selectedUser.lastLogin = selectedUser.lastLoginAt;
 
-  logActivity(selectedUser.name, "LOGIN", "Authenticated to Admin Portal", req.ip);
+  logActivity(selectedUser.name, "LOGIN", "Authenticated successfully", "AUTH", req.ip);
 
-  res.json({
+  return sendSuccess(res, {
     user: selectedUser,
     accessToken: `jj_jwt_access_${Date.now()}_${selectedUser.id}`,
     refreshToken: `jj_jwt_refresh_${Date.now()}_${selectedUser.id}`
-  });
+  }, "Login successful");
+});
+
+api.post("/auth/refresh", (req, res) => {
+  const { refreshToken } = req.body;
+  if (!refreshToken) {
+    return sendError(res, "Refresh token is required", 400);
+  }
+
+  return sendSuccess(res, {
+    user: adminsData[0],
+    accessToken: `new-jwt-access-token-${Date.now()}`,
+    refreshToken: `new-jwt-refresh-token-${Date.now()}`
+  }, "Token refreshed successfully");
+});
+
+api.post("/auth/logout", (req, res) => {
+  return sendSuccess(res, null, "Logged out successfully");
 });
 
 api.get("/auth/me", (req, res) => {
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith("Bearer ")) {
-    return res.status(401).json({ message: "Unauthorized token" });
+    return sendError(res, "Unauthorized token", 401);
   }
-  res.json({ user: adminsData[0] });
+  return sendSuccess(res, { user: adminsData[0] }, "User profile fetched");
 });
 
-api.post("/auth/refresh", (req, res) => {
-  res.json({
-    accessToken: `jj_jwt_access_refreshed_${Date.now()}`,
-    refreshToken: `jj_jwt_refresh_refreshed_${Date.now()}`
-  });
+// -------------------------------------------------------------
+// 2) Admins APIs
+// -------------------------------------------------------------
+api.get("/admins", (req, res) => {
+  return sendSuccess(res, adminsData, "Admins fetched successfully");
 });
 
-// 2. Pricing APIs
-api.get("/pricing", (req, res) => {
-  res.json(pricingData);
+api.get("/admins/:id", (req, res) => {
+  const admin = adminsData.find(a => a.id === req.params.id);
+  if (!admin) return sendError(res, "Admin not found", 404);
+  return sendSuccess(res, admin, "Admin fetched successfully");
 });
 
-api.put("/pricing", (req, res) => {
-  const { rates, defaultMakingChargePercent, gstPercent } = req.body;
-  if (rates) pricingData.rates = rates;
-  if (defaultMakingChargePercent !== undefined) pricingData.defaultMakingChargePercent = defaultMakingChargePercent;
-  if (gstPercent !== undefined) pricingData.gstPercent = gstPercent;
-  pricingData.lastUpdated = new Date().toISOString();
+api.post("/admins", (req, res) => {
+  const { name, email, password, role } = req.body;
+  if (!name || !email) {
+    return sendError(res, "Name and email are required", 400);
+  }
 
-  logActivity("Rajesh Jagadish", "UPDATE_PRICING", "Updated Gold & Silver bullion rates", req.ip);
-  res.json(pricingData);
+  const newAdmin = {
+    id: `44444444-4444-4444-4444-${Date.now().toString().slice(-12)}`,
+    name,
+    email,
+    role: role || "CATALOGUE_MANAGER",
+    status: "ACTIVE",
+    avatarUrl: req.body.avatarUrl || req.body.avatar || null,
+    avatar: req.body.avatarUrl || req.body.avatar || null,
+    lastLoginAt: null,
+    lastLogin: null
+  };
+
+  adminsData.push(newAdmin);
+  logActivity("Rajesh Jagadish", "CREATE_ADMIN", `Created admin ${newAdmin.name}`, "ADMIN", req.ip);
+  return sendSuccess(res, newAdmin, "Admin created successfully", 201);
 });
 
-// 3. Shop Info APIs
-api.get("/shop-info", (req, res) => {
-  res.json(shopInfoData);
+api.put("/admins/:id", (req, res) => {
+  const index = adminsData.findIndex(a => a.id === req.params.id);
+  if (index === -1) return sendError(res, "Admin not found", 404);
+
+  adminsData[index] = {
+    ...adminsData[index],
+    ...req.body,
+    avatarUrl: req.body.avatarUrl || req.body.avatar || adminsData[index].avatarUrl,
+    avatar: req.body.avatarUrl || req.body.avatar || adminsData[index].avatar
+  };
+
+  logActivity("Rajesh Jagadish", "UPDATE_ADMIN", `Updated admin ${adminsData[index].name}`, "ADMIN", req.ip);
+  return sendSuccess(res, adminsData[index], "Admin updated successfully");
 });
 
-api.put("/shop-info", (req, res) => {
-  shopInfoData = { ...shopInfoData, ...req.body };
-  logActivity("Rajesh Jagadish", "UPDATE_SHOP_INFO", "Updated showroom contact & operating hours", req.ip);
-  res.json(shopInfoData);
+api.delete("/admins/:id", (req, res) => {
+  const index = adminsData.findIndex(a => a.id === req.params.id);
+  if (index === -1) return sendError(res, "Admin not found", 404);
+
+  const deleted = adminsData.splice(index, 1)[0];
+  logActivity("Rajesh Jagadish", "DELETE_ADMIN", `Deleted admin ${deleted.name}`, "ADMIN", req.ip);
+  return sendSuccess(res, null, "Admin deleted successfully");
 });
 
-// 4. Categories APIs
+// -------------------------------------------------------------
+// 3) Categories APIs
+// -------------------------------------------------------------
 api.get("/categories", (req, res) => {
-  res.json(categoriesData);
+  return sendSuccess(res, categoriesData, "Categories fetched successfully");
+});
+
+api.get("/categories/active", (req, res) => {
+  const activeCategories = categoriesData.filter(c => c.active !== false);
+  return sendSuccess(res, activeCategories, "Active categories fetched successfully");
+});
+
+api.get("/categories/slug/:slug", (req, res) => {
+  const category = categoriesData.find(c => c.slug.toLowerCase() === req.params.slug.toLowerCase());
+  if (!category) return sendError(res, "Category not found", 404);
+  return sendSuccess(res, category, "Category fetched successfully");
+});
+
+api.get("/categories/:categoryId", (req, res) => {
+  const category = categoriesData.find(c => c.id === req.params.categoryId);
+  if (!category) return sendError(res, "Category not found", 404);
+  return sendSuccess(res, category, "Category fetched successfully");
 });
 
 api.post("/categories", (req, res) => {
+  const { name, description, imageUrl, image, displayOrder, active } = req.body;
+  if (!name) return sendError(res, "Category name is required", 400);
+
+  const img = imageUrl || image || "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=800&q=80";
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
   const newCat = {
-    id: `cat-${Date.now()}`,
-    slug: req.body.name?.toLowerCase().replace(/[^a-z0-9]+/g, '-') || `cat-${Date.now()}`,
+    id: `22222222-2222-2222-2222-${Date.now().toString().slice(-12)}`,
+    name,
+    slug,
+    description: description || "",
+    imageUrl: img,
+    image: img,
+    displayOrder: displayOrder !== undefined ? Number(displayOrder) : categoriesData.length + 1,
+    active: active !== undefined ? Boolean(active) : true,
     productCount: 0,
-    displayOrder: categoriesData.length + 1,
-    ...req.body
+    createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString()
   };
+
   categoriesData.push(newCat);
-  logActivity("Priya Sharma", "CREATE_CATEGORY", `Created category ${newCat.name}`, req.ip);
-  res.status(201).json(newCat);
+  logActivity("Priya Sharma", "CREATE_CATEGORY", `Created category ${newCat.name}`, "CATEGORY", req.ip);
+  return sendSuccess(res, newCat, "Category created successfully", 201);
 });
 
-api.put("/categories/:id", (req, res) => {
-  const index = categoriesData.findIndex(c => c.id === req.params.id);
-  if (index === -1) return res.status(404).json({ message: "Category not found" });
-  categoriesData[index] = { ...categoriesData[index], ...req.body };
-  logActivity("Priya Sharma", "UPDATE_CATEGORY", `Updated category ${categoriesData[index].name}`, req.ip);
-  res.json(categoriesData[index]);
+api.put("/categories/:categoryId", (req, res) => {
+  const index = categoriesData.findIndex(c => c.id === req.params.categoryId);
+  if (index === -1) return sendError(res, "Category not found", 404);
+
+  const img = req.body.imageUrl || req.body.image || categoriesData[index].imageUrl;
+
+  categoriesData[index] = {
+    ...categoriesData[index],
+    ...req.body,
+    imageUrl: img,
+    image: img,
+    slug: req.body.name ? req.body.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") : categoriesData[index].slug,
+    updatedAt: new Date().toISOString()
+  };
+
+  logActivity("Priya Sharma", "UPDATE_CATEGORY", `Updated category ${categoriesData[index].name}`, "CATEGORY", req.ip);
+  return sendSuccess(res, categoriesData[index], "Category updated successfully");
 });
 
-api.delete("/categories/:id", (req, res) => {
-  const index = categoriesData.findIndex(c => c.id === req.params.id);
-  if (index === -1) return res.status(404).json({ message: "Category not found" });
+api.patch("/categories/:categoryId/status", (req, res) => {
+  const index = categoriesData.findIndex(c => c.id === req.params.categoryId);
+  if (index === -1) return sendError(res, "Category not found", 404);
+
+  const active = req.query.active === "true" || req.body.active === true;
+  categoriesData[index].active = active;
+  categoriesData[index].updatedAt = new Date().toISOString();
+
+  logActivity("Priya Sharma", "UPDATE_CATEGORY_STATUS", `Updated status for category ${categoriesData[index].name}`, "CATEGORY", req.ip);
+  return sendSuccess(res, categoriesData[index], "Category status updated");
+});
+
+api.delete("/categories/:categoryId", (req, res) => {
+  const index = categoriesData.findIndex(c => c.id === req.params.categoryId);
+  if (index === -1) return sendError(res, "Category not found", 404);
+
   const deleted = categoriesData.splice(index, 1)[0];
-  logActivity("Priya Sharma", "DELETE_CATEGORY", `Deleted category ${deleted.name}`, req.ip);
-  res.json({ message: "Category deleted", category: deleted });
+  logActivity("Priya Sharma", "DELETE_CATEGORY", `Deleted category ${deleted.name}`, "CATEGORY", req.ip);
+  return sendSuccess(res, null, "Category deleted successfully");
 });
 
-// 5. Products APIs (With Filtering, Pagination, Search)
+// -------------------------------------------------------------
+// 4) Products APIs
+// -------------------------------------------------------------
 api.get("/products", (req, res) => {
   let filtered = [...productsData];
-  const { search, category, purity, metal, featured, minWeight, maxWeight, sort, page = "1", limit = "12" } = req.query as Record<string, string>;
+  const { search, categoryId, category, purity, metal, minWeight, maxWeight, featured, newArrival, inStock, page = "0", limit = "10", sort } = req.query as Record<string, string>;
 
   if (search) {
     const q = search.toLowerCase();
-    filtered = filtered.filter(p => 
-      p.title.toLowerCase().includes(q) || 
-      p.code.toLowerCase().includes(q) || 
-      p.description.toLowerCase().includes(q) ||
+    filtered = filtered.filter(p =>
+      p.title.toLowerCase().includes(q) ||
+      p.code.toLowerCase().includes(q) ||
+      (p.subtitle && p.subtitle.toLowerCase().includes(q)) ||
+      (p.description && p.description.toLowerCase().includes(q)) ||
       p.tags.some(t => t.toLowerCase().includes(q))
     );
   }
 
-  if (category && category !== "all") {
-    filtered = filtered.filter(p => p.categoryId === category || p.categoryName.toLowerCase() === category.toLowerCase());
+  const selectedCat = categoryId || category;
+  if (selectedCat && selectedCat !== "all") {
+    filtered = filtered.filter(p => p.categoryId === selectedCat || (p.categoryName && p.categoryName.toLowerCase() === selectedCat.toLowerCase()));
   }
 
   if (purity && purity !== "all") {
-    filtered = filtered.filter(p => p.purity === purity);
+    filtered = filtered.filter(p => p.purity === purity || p.purity.toUpperCase().includes(purity.toUpperCase()));
   }
 
   if (metal && metal !== "all") {
-    filtered = filtered.filter(p => p.metal.toLowerCase() === metal.toLowerCase());
+    filtered = filtered.filter(p => p.metal.toUpperCase() === metal.toUpperCase() || p.metal.toLowerCase().includes(metal.toLowerCase()));
   }
 
   if (featured === "true") {
-    filtered = filtered.filter(p => p.isFeatured);
+    filtered = filtered.filter(p => p.featured || p.isFeatured);
+  }
+
+  if (newArrival === "true") {
+    filtered = filtered.filter(p => p.newArrival || p.isNewArrival);
+  }
+
+  if (inStock === "true") {
+    filtered = filtered.filter(p => p.inStock);
   }
 
   if (minWeight) {
@@ -486,7 +724,7 @@ api.get("/products", (req, res) => {
   }
 
   // Sorting
-  if (sort === "newest") {
+  if (sort === "newest" || sort === "createdAt,DESC") {
     filtered.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   } else if (sort === "weight_desc") {
     filtered.sort((a, b) => b.netWeight - a.netWeight);
@@ -496,103 +734,164 @@ api.get("/products", (req, res) => {
     filtered.sort((a, b) => a.title.localeCompare(b.title));
   }
 
-  const p = parseInt(page, 10) || 1;
-  const l = parseInt(limit, 10) || 12;
+  const p = Math.max(0, parseInt(page, 10) || 0);
+  const l = Math.max(1, parseInt(limit, 10) || 10);
   const total = filtered.length;
-  const startIndex = (p - 1) * l;
+  
+  // Support both 0-indexed and 1-indexed pagination query params
+  const pageStr = String(req.query.page || "");
+  const actualPageIndex = (parseInt(pageStr, 10) > 0 && !pageStr.startsWith("0")) ? p - 1 : p;
+  const startIndex = actualPageIndex * l;
   const items = filtered.slice(startIndex, startIndex + l);
 
-  res.json({
+  return sendSuccess(res, {
     items,
     total,
-    page: p,
+    page: actualPageIndex,
     limit: l,
-    totalPages: Math.ceil(total / l)
-  });
+    totalPages: Math.ceil(total / l) || 1
+  }, "Products fetched successfully");
 });
 
-api.get("/products/:id", (req, res) => {
-  const prod = productsData.find(p => p.id === req.params.id || p.code === req.params.id);
-  if (!prod) return res.status(404).json({ message: "Product not found" });
-  res.json(prod);
+api.get("/products/:productId", (req, res) => {
+  const prod = productsData.find(p => p.id === req.params.productId || p.code === req.params.productId);
+  if (!prod) return sendError(res, "Product not found", 404);
+  return sendSuccess(res, prod, "Product fetched successfully");
 });
 
 api.post("/products", (req, res) => {
+  const { title, code, categoryId, purity, metal, grossWeight, netWeight } = req.body;
+  if (!title || !categoryId) {
+    return sendError(res, "Product title and categoryId are required", 400);
+  }
+
+  const category = categoriesData.find(c => c.id === categoryId);
+  const images = req.body.imageUrls || req.body.images || ["https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=1200&q=80"];
+
   const newProd = {
-    id: `prod-${Date.now()}`,
-    code: req.body.code || `JJ-JW-${Math.floor(100 + Math.random() * 900)}`,
+    id: `33333333-3333-3333-3333-${Date.now().toString().slice(-12)}`,
+    code: code || `P-${Math.floor(1000 + Math.random() * 9000)}`,
+    title,
+    subtitle: req.body.subtitle || "",
+    categoryId,
+    categoryName: category ? category.name : "Jewellery",
+    purity: purity || "K22",
+    metal: metal || "GOLD",
+    grossWeight: Number(grossWeight) || 10,
+    netWeight: Number(netWeight) || 9,
+    gemstoneWeight: Number(req.body.gemstoneWeight) || 0,
+    gemstoneDetails: req.body.gemstoneDetails || "",
+    makingChargeType: req.body.makingChargeType || req.body.makingChargesType || "PERCENTAGE",
+    makingChargesType: req.body.makingChargeType || req.body.makingChargesType || "PERCENTAGE",
+    makingChargeValue: Number(req.body.makingChargeValue) || 12,
+    description: req.body.description || "",
+    featured: Boolean(req.body.featured ?? req.body.isFeatured),
+    isFeatured: Boolean(req.body.featured ?? req.body.isFeatured),
+    newArrival: Boolean(req.body.newArrival ?? req.body.isNewArrival),
+    isNewArrival: Boolean(req.body.newArrival ?? req.body.isNewArrival),
+    inStock: req.body.inStock !== undefined ? Boolean(req.body.inStock) : true,
+    primaryImageIndex: req.body.primaryImageIndex || 0,
+    primaryImageUrl: images[0] || "",
+    imageUrls: images,
+    images: images,
+    tags: Array.isArray(req.body.tags) ? req.body.tags : (typeof req.body.tags === "string" ? req.body.tags.split(",").map((t: string) => t.trim()) : []),
     createdAt: new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-    ...req.body
+    updatedAt: new Date().toISOString()
   };
+
   productsData.unshift(newProd);
 
-  // Update category product count
-  const cat = categoriesData.find(c => c.id === newProd.categoryId);
-  if (cat) cat.productCount++;
+  if (category) {
+    category.productCount = (category.productCount || 0) + 1;
+  }
 
-  logActivity("Priya Sharma", "CREATE_PRODUCT", `Added product ${newProd.title} (${newProd.code})`, req.ip);
-  res.status(201).json(newProd);
+  logActivity("Priya Sharma", "CREATE_PRODUCT", `Created product ${newProd.title} (${newProd.code})`, "PRODUCT", req.ip);
+  return sendSuccess(res, newProd, "Product created successfully", 201);
 });
 
-api.put("/products/:id", (req, res) => {
-  const index = productsData.findIndex(p => p.id === req.params.id);
-  if (index === -1) return res.status(404).json({ message: "Product not found" });
+api.put("/products/:productId", (req, res) => {
+  const index = productsData.findIndex(p => p.id === req.params.productId);
+  if (index === -1) return sendError(res, "Product not found", 404);
+
+  const images = req.body.imageUrls || req.body.images || productsData[index].imageUrls;
 
   productsData[index] = {
     ...productsData[index],
     ...req.body,
+    imageUrls: images,
+    images: images,
+    primaryImageUrl: images[req.body.primaryImageIndex || 0] || images[0],
     updatedAt: new Date().toISOString()
   };
 
-  logActivity("Priya Sharma", "UPDATE_PRODUCT", `Updated product ${productsData[index].title}`, req.ip);
-  res.json(productsData[index]);
+  logActivity("Priya Sharma", "UPDATE_PRODUCT", `Updated product ${productsData[index].title}`, "PRODUCT", req.ip);
+  return sendSuccess(res, productsData[index], "Product updated successfully");
 });
 
-api.delete("/products/:id", (req, res) => {
-  const index = productsData.findIndex(p => p.id === req.params.id);
-  if (index === -1) return res.status(404).json({ message: "Product not found" });
+api.delete("/products/:productId", (req, res) => {
+  const index = productsData.findIndex(p => p.id === req.params.productId);
+  if (index === -1) return sendError(res, "Product not found", 404);
 
   const deleted = productsData.splice(index, 1)[0];
-  logActivity("Priya Sharma", "DELETE_PRODUCT", `Deleted product ${deleted.title}`, req.ip);
-  res.json({ message: "Product deleted", product: deleted });
+  logActivity("Priya Sharma", "DELETE_PRODUCT", `Deleted product ${deleted.title}`, "PRODUCT", req.ip);
+  return sendSuccess(res, null, "Product deleted successfully");
 });
 
-// 6. Admins API
-api.get("/admins", (req, res) => {
-  res.json(adminsData);
+// -------------------------------------------------------------
+// 5) Shop Info APIs
+// -------------------------------------------------------------
+api.get("/shop-info", (req, res) => {
+  return sendSuccess(res, shopInfoData, "Shop info fetched successfully");
 });
 
-api.post("/admins", (req, res) => {
-  const newAdmin = {
-    id: `adm-${Date.now()}`,
-    status: "active",
-    lastLogin: "-",
-    avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
-    ...req.body
+api.put("/shop-info", (req, res) => {
+  shopInfoData = {
+    ...shopInfoData,
+    ...req.body,
+    updatedAt: new Date().toISOString()
   };
-  adminsData.push(newAdmin);
-  logActivity("Rajesh Jagadish", "CREATE_ADMIN", `Added new admin user ${newAdmin.name}`, req.ip);
-  res.status(201).json(newAdmin);
+  logActivity("Rajesh Jagadish", "UPDATE_SHOP_INFO", "Updated showroom contact & operating hours", "SHOP_INFO", req.ip);
+  return sendSuccess(res, shopInfoData, "Shop info updated successfully");
 });
 
-api.put("/admins/:id", (req, res) => {
-  const index = adminsData.findIndex(a => a.id === req.params.id);
-  if (index === -1) return res.status(404).json({ message: "Admin user not found" });
-  adminsData[index] = { ...adminsData[index], ...req.body };
-  logActivity("Rajesh Jagadish", "UPDATE_ADMIN", `Updated admin user ${adminsData[index].name}`, req.ip);
-  res.json(adminsData[index]);
+// -------------------------------------------------------------
+// 6) Pricing APIs
+// -------------------------------------------------------------
+api.get("/pricing", (req, res) => {
+  return sendSuccess(res, pricingData, "Pricing config fetched successfully");
 });
 
-// 7. Activity Logs API
+api.put("/pricing", (req, res) => {
+  const { rates, defaultMakingChargePercent, gstPercent, currency } = req.body;
+  if (rates) pricingData.rates = rates;
+  if (defaultMakingChargePercent !== undefined) pricingData.defaultMakingChargePercent = defaultMakingChargePercent;
+  if (gstPercent !== undefined) pricingData.gstPercent = gstPercent;
+  if (currency) pricingData.currency = currency;
+  pricingData.lastUpdated = new Date().toISOString();
+
+  logActivity("Rajesh Jagadish", "UPDATE_PRICING", "Updated gold & silver bullion rates", "PRICING", req.ip);
+  return sendSuccess(res, pricingData, "Pricing updated successfully");
+});
+
+// -------------------------------------------------------------
+// 7) Activity Logs APIs
+// -------------------------------------------------------------
 api.get("/activity-logs", (req, res) => {
-  res.json(activityLogsData);
+  return sendSuccess(res, {
+    content: activityLogsData,
+    totalElements: activityLogsData.length,
+    totalPages: 1,
+    size: 20,
+    number: 0
+  }, "Activity logs fetched successfully");
 });
 
-// 8. Gemini AI endpoints for Jewellery Concierge & Visual Style Finder
+// -------------------------------------------------------------
+// 8) Gemini AI endpoints for Jewellery Concierge & Visual Style Finder
+// -------------------------------------------------------------
 api.post("/ai/chat", async (req, res) => {
   try {
-    const { messages, userContext } = req.body;
+    const { messages } = req.body;
     const ai = getGeminiClient();
 
     const systemPrompt = `You are "Saraswati", the Head Jewellery Concierge & Master Stylist for Jagadish Jewellers - a legendary Indian luxury heritage house since 1982.
@@ -609,10 +908,10 @@ api.post("/ai/chat", async (req, res) => {
     });
 
     const replyText = response.text || "Welcome to Jagadish Jewellers. How may I assist your jewellery selection today?";
-    res.json({ reply: replyText });
+    return sendSuccess(res, { reply: replyText }, "AI response generated");
   } catch (err: any) {
     console.error("Gemini AI Chat Error:", err);
-    res.status(500).json({ error: "Failed to consult AI Concierge", details: err?.message });
+    return sendError(res, "Failed to consult AI Concierge: " + err?.message, 500);
   }
 });
 
@@ -620,7 +919,7 @@ api.post("/ai/analyze-image", async (req, res) => {
   try {
     const { imageBase64, mimeType = "image/jpeg" } = req.body;
     if (!imageBase64) {
-      return res.status(400).json({ error: "imageBase64 is required" });
+      return sendError(res, "imageBase64 is required", 400);
     }
 
     const ai = getGeminiClient();
@@ -652,17 +951,17 @@ api.post("/ai/analyze-image", async (req, res) => {
       ]
     });
 
-    res.json({ analysis: response.text });
+    return sendSuccess(res, { analysis: response.text }, "Image analysis completed");
   } catch (err: any) {
     console.error("Gemini Image Analysis Error:", err);
-    res.status(500).json({ error: "Failed to analyze jewellery image", details: err?.message });
+    return sendError(res, "Failed to analyze jewellery image: " + err?.message, 500);
   }
 });
 
 api.post("/ai/tts", async (req, res) => {
   try {
     const { text } = req.body;
-    if (!text) return res.status(400).json({ error: "Text required" });
+    if (!text) return sendError(res, "Text required", 400);
 
     const ai = getGeminiClient();
     const response = await ai.models.generateContent({
@@ -679,17 +978,16 @@ api.post("/ai/tts", async (req, res) => {
       }
     });
 
-    // If audio bytes returned
     const candidates = response.candidates;
     if (candidates && candidates[0]?.content?.parts?.[0]?.inlineData) {
       const audioData = candidates[0].content.parts[0].inlineData.data;
-      res.json({ audioBase64: audioData, mimeType: "audio/mp3" });
+      return sendSuccess(res, { audioBase64: audioData, mimeType: "audio/mp3" }, "TTS generated");
     } else {
-      res.json({ audioBase64: null, note: "Audio synthesis non-binary fallback" });
+      return sendSuccess(res, { audioBase64: null, note: "Audio synthesis fallback" }, "TTS fallback");
     }
   } catch (err: any) {
     console.error("TTS Error:", err);
-    res.status(500).json({ error: "TTS generation failed" });
+    return sendError(res, "TTS generation failed", 500);
   }
 });
 
@@ -713,7 +1011,7 @@ async function startServer() {
   }
 
   app.listen(PORT, "0.0.0.0", () => {
-    console.log(`Jagadish Jewellers Server running on http://localhost:${PORT}`);
+    console.log(`Jagadish Jewellers API Server running on http://localhost:${PORT}`);
   });
 }
 

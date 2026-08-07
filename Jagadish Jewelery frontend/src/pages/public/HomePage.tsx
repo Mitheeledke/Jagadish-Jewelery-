@@ -11,7 +11,7 @@ import { formatINR, calculateJewelleryPriceEstimate } from "../../lib/utils";
 
 export const HomePage: React.FC = () => {
   // Fetch Featured Masterpieces
-  const { data: featuredData, isLoading: isProductsLoading } = useQuery<{ items: Product[] }>({
+  const { data: rawFeaturedData, isLoading: isProductsLoading } = useQuery<any>({
     queryKey: ["products", "featured"],
     queryFn: async () => {
       const res = await api.get("/products?featured=true&limit=4");
@@ -20,13 +20,21 @@ export const HomePage: React.FC = () => {
   });
 
   // Fetch Categories
-  const { data: categories } = useQuery<Category[]>({
+  const { data: rawCategories } = useQuery<any>({
     queryKey: ["categories"],
     queryFn: async () => {
       const res = await api.get("/categories");
       return res.data;
     },
   });
+
+  const categoriesList: Category[] = Array.isArray(rawCategories)
+    ? rawCategories
+    : rawCategories?.content || rawCategories?.items || rawCategories?.data || [];
+
+  const featuredList: Product[] = Array.isArray(rawFeaturedData)
+    ? rawFeaturedData
+    : rawFeaturedData?.items || rawFeaturedData?.content || rawFeaturedData?.data || [];
 
   // Fetch Pricing
   const { data: pricing } = useQuery<PricingConfig>({
@@ -126,27 +134,31 @@ export const HomePage: React.FC = () => {
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {categories?.slice(0, 6).map((cat) => (
-            <Link key={cat.id} to={`/products?category=${cat.id}`} className="group block">
-              <div className="relative h-72 overflow-hidden border border-gray-200 group-hover:border-[#D4AF37] transition-all">
-                <img
-                  src={cat.image}
-                  alt={cat.name}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
-                <div className="absolute bottom-0 left-0 right-0 p-6 text-white space-y-1">
-                  <span className="text-[10px] text-[#D4AF37] uppercase tracking-widest font-bold">
-                    {cat.productCount} Designs
-                  </span>
-                  <h3 className="font-serif font-bold text-xl text-white group-hover:text-[#D4AF37] transition-colors">
-                    {cat.name}
-                  </h3>
-                  <p className="text-xs text-gray-300 line-clamp-1">{cat.description}</p>
+          {categoriesList.slice(0, 6).map((cat) => {
+            const catImage = cat.imageUrl || cat.image || "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=800&q=80";
+
+            return (
+              <Link key={cat.id} to={`/products?category=${cat.id}`} className="group block">
+                <div className="relative h-72 overflow-hidden border border-gray-200 group-hover:border-[#D4AF37] transition-all">
+                  <img
+                    src={catImage}
+                    alt={cat.name}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
+                  <div className="absolute bottom-0 left-0 right-0 p-6 text-white space-y-1">
+                    <span className="text-[10px] text-[#D4AF37] uppercase tracking-widest font-bold">
+                      {cat.productCount || 0} Designs
+                    </span>
+                    <h3 className="font-serif font-bold text-xl text-white group-hover:text-[#D4AF37] transition-colors">
+                      {cat.name}
+                    </h3>
+                    <p className="text-xs text-gray-300 line-clamp-1">{cat.description}</p>
+                  </div>
                 </div>
-              </div>
-            </Link>
-          ))}
+              </Link>
+            );
+          })}
         </div>
       </section>
 
@@ -174,15 +186,21 @@ export const HomePage: React.FC = () => {
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {featuredData?.items.map((product) => {
+            {featuredList.map((product) => {
               const estimate = calculateJewelleryPriceEstimate(
                 product.netWeight,
                 product.purity,
                 pricing?.rates || [],
-                product.makingChargesType,
+                product.makingChargeType || product.makingChargesType || "PERCENTAGE",
                 product.makingChargeValue,
                 pricing?.gstPercent || 3
               );
+
+              const prodImages = (product.imageUrls && product.imageUrls.length > 0) ? product.imageUrls : (product.images && product.images.length > 0 ? product.images : [
+                "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=1200&q=80"
+              ]);
+              const coverImg = product.primaryImageUrl || prodImages[product.primaryImageIndex || 0] || prodImages[0];
+              const isNew = product.newArrival ?? product.isNewArrival;
 
               return (
                 <Card key={product.id} className="group flex flex-col justify-between">
@@ -190,14 +208,14 @@ export const HomePage: React.FC = () => {
                     {/* Image Banner */}
                     <div className="relative h-64 bg-gray-100 overflow-hidden">
                       <img
-                        src={product.images[product.primaryImageIndex || 0] || product.images[0]}
+                        src={coverImg}
                         alt={product.title}
                         className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                       />
                       <span className="absolute top-3 left-3 bg-[#1E1E1E] text-white text-[10px] font-bold px-2 py-1 uppercase tracking-wider border border-[#D4AF37]/50">
                         {product.purity}
                       </span>
-                      {product.isNewArrival && (
+                      {isNew && (
                         <span className="absolute top-3 right-3 bg-[#D4AF37] text-white text-[10px] font-bold px-2 py-1 uppercase tracking-wider">
                           New Arrival
                         </span>

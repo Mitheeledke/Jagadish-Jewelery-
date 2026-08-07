@@ -23,7 +23,7 @@ import { formatINR, calculateJewelleryPriceEstimate } from "../../lib/utils";
 
 export const AdminDashboardPage: React.FC = () => {
   // Products
-  const { data: productsData, isLoading: isProdLoading } = useQuery<PaginatedResponse<Product>>({
+  const { data: productsData, isLoading: isProdLoading } = useQuery<any>({
     queryKey: ["products", "dashboard"],
     queryFn: async () => {
       const res = await api.get("/products?limit=5");
@@ -32,7 +32,7 @@ export const AdminDashboardPage: React.FC = () => {
   });
 
   // Categories
-  const { data: categories } = useQuery<Category[]>({
+  const { data: rawCategories } = useQuery<any>({
     queryKey: ["categories"],
     queryFn: async () => {
       const res = await api.get("/categories");
@@ -50,13 +50,25 @@ export const AdminDashboardPage: React.FC = () => {
   });
 
   // Activity Logs
-  const { data: activityLogs } = useQuery<ActivityLog[]>({
+  const { data: rawActivityLogs } = useQuery<any>({
     queryKey: ["activity-logs"],
     queryFn: async () => {
       const res = await api.get("/activity-logs");
       return res.data;
     },
   });
+
+  const categoriesList: Category[] = Array.isArray(rawCategories)
+    ? rawCategories
+    : rawCategories?.content || rawCategories?.items || rawCategories?.data || [];
+
+  const productsList: Product[] = Array.isArray(productsData)
+    ? productsData
+    : productsData?.items || productsData?.content || productsData?.data || [];
+
+  const logsList: ActivityLog[] = Array.isArray(rawActivityLogs)
+    ? rawActivityLogs
+    : rawActivityLogs?.content || rawActivityLogs?.items || rawActivityLogs?.data || [];
 
   if (isProdLoading) {
     return <LoadingSpinner label="Loading Staff Operations Dashboard..." />;
@@ -129,7 +141,7 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
           <div className="mt-3">
             <span className="font-mono font-bold text-3xl text-[#1E1E1E]">
-              {categories?.length || 0}
+              {categoriesList.length}
             </span>
             <p className="text-[11px] text-gray-400 mt-1">Product category collections</p>
           </div>
@@ -172,22 +184,27 @@ export const AdminDashboardPage: React.FC = () => {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {productsData?.items.map((prod) => {
+              {productsList.map((prod) => {
                 const est = calculateJewelleryPriceEstimate(
                   prod.netWeight,
                   prod.purity,
                   pricing?.rates || [],
-                  prod.makingChargesType,
+                  prod.makingChargeType || prod.makingChargesType || "PERCENTAGE",
                   prod.makingChargeValue,
                   pricing?.gstPercent || 3
                 );
+
+                const prodImages = (prod.imageUrls && prod.imageUrls.length > 0) ? prod.imageUrls : (prod.images && prod.images.length > 0 ? prod.images : [
+                  "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=800&q=80"
+                ]);
+                const coverImg = prod.primaryImageUrl || prodImages[prod.primaryImageIndex || 0] || prodImages[0];
 
                 return (
                   <TableRow key={prod.id}>
                     <TableCell className="font-mono font-bold text-[#1E1E1E]">{prod.code}</TableCell>
                     <TableCell>
                       <div className="flex items-center gap-3">
-                        <img src={prod.images[0]} alt={prod.title} className="w-9 h-9 object-cover border border-gray-200" />
+                        <img src={coverImg} alt={prod.title} className="w-9 h-9 object-cover border border-gray-200" />
                         <div>
                           <p className="font-semibold text-xs text-[#1E1E1E]">{prod.title}</p>
                           <span className="text-[10px] text-gray-400">{prod.categoryName}</span>
@@ -218,7 +235,7 @@ export const AdminDashboardPage: React.FC = () => {
           </div>
 
           <div className="bg-white border border-gray-200 divide-y divide-gray-100 p-2">
-            {activityLogs?.slice(0, 5).map((log) => (
+            {logsList.slice(0, 5).map((log) => (
               <div key={log.id} className="p-3 space-y-1">
                 <div className="flex items-center justify-between text-[10px] text-gray-500">
                   <span className="font-semibold text-[#1E1E1E]">{log.adminName}</span>

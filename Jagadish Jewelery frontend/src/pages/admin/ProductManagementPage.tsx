@@ -65,16 +65,16 @@ export const ProductManagementPage: React.FC = () => {
   const [deleteProduct, setDeleteProduct] = useState<Product | null>(null);
 
   // Images state for modal
-  const [productImages, setProductImages] = useState<string[]>([]);
+  const [productImages, setProductImages] = useState<Array<string | File>>([]);
   const [primaryImageIdx, setPrimaryImageIdx] = useState(0);
 
   // Fetch Products
-  const { data: productsData, isLoading } = useQuery<PaginatedResponse<Product>>({
+  const { data: productsData, isLoading } = useQuery<any>({
     queryKey: ["admin-products", search, categoryFilter, page],
     queryFn: async () => {
       const params = new URLSearchParams();
       if (search) params.append("search", search);
-      if (categoryFilter !== "all") params.append("category", categoryFilter);
+      if (categoryFilter !== "all") params.append("categoryId", categoryFilter);
       params.append("page", page.toString());
       params.append("limit", "10");
 
@@ -84,13 +84,25 @@ export const ProductManagementPage: React.FC = () => {
   });
 
   // Fetch Categories
-  const { data: categories } = useQuery<Category[]>({
+  const { data: rawCategories } = useQuery<any>({
     queryKey: ["categories"],
     queryFn: async () => {
       const res = await api.get("/categories");
       return res.data;
     },
   });
+
+  const categoriesList: Category[] = Array.isArray(rawCategories)
+    ? rawCategories
+    : rawCategories?.content || rawCategories?.items || rawCategories?.data || [];
+
+  const productsList: Product[] = Array.isArray(productsData)
+    ? productsData
+    : productsData?.items || productsData?.content || productsData?.data || [];
+
+  const totalProducts = typeof productsData === "object" && productsData !== null
+    ? productsData.total ?? productsData.totalElements ?? productsList.length
+    : productsList.length;
 
   // Fetch Pricing Rates
   const { data: pricing } = useQuery<PricingConfig>({
@@ -134,7 +146,34 @@ export const ProductManagementPage: React.FC = () => {
   // Mutations
   const createMutation = useMutation({
     mutationFn: async (data: any) => {
-      const res = await api.post("/products", data);
+      const formData = new FormData();
+      formData.append("code", data.code);
+      formData.append("title", data.title);
+      formData.append("subtitle", data.subtitle);
+      formData.append("categoryId", data.categoryId);
+      formData.append("purity", data.purity);
+      formData.append("metal", data.metal);
+      formData.append("grossWeight", String(data.grossWeight));
+      formData.append("netWeight", String(data.netWeight));
+      formData.append("gemstoneWeight", String(data.gemstoneWeight));
+      formData.append("gemstoneDetails", data.gemstoneDetails || "");
+      formData.append("makingChargeType", data.makingChargesType === "fixed_per_gram" ? "FIXED" : "PERCENTAGE");
+      formData.append("makingChargeValue", String(data.makingChargeValue));
+      formData.append("description", data.description);
+      formData.append("featured", String(Boolean(data.isFeatured)));
+      formData.append("newArrival", String(Boolean(data.isNewArrival)));
+      formData.append("inStock", String(Boolean(data.inStock)));
+      formData.append("primaryImageIndex", String(data.primaryImageIndex ?? 0));
+      formData.append("tags", JSON.stringify(data.tags || []));
+
+      (data.images || []).forEach((image: string | File) => {
+        if (!image) return;
+        if (image instanceof File) {
+          formData.append("images", image);
+        }
+      });
+
+      const res = await api.post("/products", formData);
       return res.data;
     },
     onSuccess: () => {
@@ -150,7 +189,34 @@ export const ProductManagementPage: React.FC = () => {
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: any }) => {
-      const res = await api.put(`/products/${id}`, data);
+      const formData = new FormData();
+      formData.append("code", data.code);
+      formData.append("title", data.title);
+      formData.append("subtitle", data.subtitle);
+      formData.append("categoryId", data.categoryId);
+      formData.append("purity", data.purity);
+      formData.append("metal", data.metal);
+      formData.append("grossWeight", String(data.grossWeight));
+      formData.append("netWeight", String(data.netWeight));
+      formData.append("gemstoneWeight", String(data.gemstoneWeight));
+      formData.append("gemstoneDetails", data.gemstoneDetails || "");
+      formData.append("makingChargeType", data.makingChargesType === "fixed_per_gram" ? "FIXED" : "PERCENTAGE");
+      formData.append("makingChargeValue", String(data.makingChargeValue));
+      formData.append("description", data.description);
+      formData.append("featured", String(Boolean(data.isFeatured)));
+      formData.append("newArrival", String(Boolean(data.isNewArrival)));
+      formData.append("inStock", String(Boolean(data.inStock)));
+      formData.append("primaryImageIndex", String(data.primaryImageIndex ?? 0));
+      formData.append("tags", JSON.stringify(data.tags || []));
+
+      (data.images || []).forEach((image: string | File) => {
+        if (!image) return;
+        if (image instanceof File) {
+          formData.append("images", image);
+        }
+      });
+
+      const res = await api.put(`/products/${id}`, formData);
       return res.data;
     },
     onSuccess: () => {
@@ -179,15 +245,13 @@ export const ProductManagementPage: React.FC = () => {
 
   const openCreateModal = () => {
     setEditingProduct(null);
-    setProductImages([
-      "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=800&q=80"
-    ]);
+    setProductImages([]);
     setPrimaryImageIdx(0);
     reset({
       title: "",
       subtitle: "",
       code: `JJ-JW-${Math.floor(100 + Math.random() * 900)}`,
-      categoryId: categories?.[0]?.id || "",
+      categoryId: categoriesList?.[0]?.id || "",
       purity: "22K",
       metal: "Yellow Gold",
       grossWeight: 10,
@@ -207,28 +271,53 @@ export const ProductManagementPage: React.FC = () => {
 
   const openEditModal = (prod: Product) => {
     setEditingProduct(prod);
-    setProductImages(prod.images.length > 0 ? prod.images : [
+    const imgs = (prod.imageUrls && prod.imageUrls.length > 0) ? prod.imageUrls : (prod.images && prod.images.length > 0 ? prod.images : [
       "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=800&q=80"
     ]);
+    setProductImages(imgs);
     setPrimaryImageIdx(prod.primaryImageIndex || 0);
+
+    const mapPurity = (p: string): any => {
+      if (p === "K24" || p === "24K") return "24K";
+      if (p === "K22" || p === "22K") return "22K";
+      if (p === "K18" || p === "18K") return "18K";
+      if (p === "K14" || p === "14K") return "14K";
+      if (p === "SILVER_999" || p === "999 Fine" || p === "Silver") return "999 Fine";
+      if (p === "PLATINUM_950" || p === "Platinum") return "Platinum";
+      return "22K";
+    };
+
+    const mapMetal = (m: string): any => {
+      if (m === "GOLD" || m === "Yellow Gold") return "Yellow Gold";
+      if (m === "ROSE_GOLD" || m === "Rose Gold") return "Rose Gold";
+      if (m === "WHITE_GOLD" || m === "White Gold") return "White Gold";
+      if (m === "PLATINUM" || m === "Platinum") return "Platinum";
+      if (m === "SILVER" || m === "Silver") return "Silver";
+      return "Yellow Gold";
+    };
+
+    const mapMaking = (mk?: string): any => {
+      if (mk === "PERCENTAGE" || mk === "percentage") return "percentage";
+      return "fixed_per_gram";
+    };
 
     reset({
       title: prod.title,
       subtitle: prod.subtitle,
       code: prod.code,
       categoryId: prod.categoryId,
-      purity: prod.purity,
-      metal: prod.metal,
+      purity: mapPurity(prod.purity),
+      metal: mapMetal(prod.metal),
       grossWeight: prod.grossWeight,
       netWeight: prod.netWeight,
       gemstoneWeight: prod.gemstoneWeight,
       gemstoneDetails: prod.gemstoneDetails || "",
-      makingChargesType: prod.makingChargesType,
+      makingChargesType: mapMaking(prod.makingChargesType || (prod as any).makingChargeType),
       makingChargeValue: prod.makingChargeValue,
       description: prod.description,
-      isFeatured: prod.isFeatured,
-      isNewArrival: prod.isNewArrival,
-      inStock: prod.inStock,
+      isFeatured: prod.isFeatured ?? (prod as any).featured ?? false,
+      isNewArrival: prod.isNewArrival ?? (prod as any).newArrival ?? true,
+      inStock: prod.inStock ?? true,
       tags: prod.tags?.join(", ") || "",
     });
     setIsModalOpen(true);
@@ -240,14 +329,17 @@ export const ProductManagementPage: React.FC = () => {
   };
 
   const onSubmitForm = (data: ProductFormData) => {
-    const selectedCategory = categories?.find((c) => c.id === data.categoryId);
+    const selectedCategory = categoriesList.find((c) => c.id === data.categoryId);
+
+    if (!editingProduct && !productImages.some((img) => img instanceof File)) {
+      toast.error("Image Required", "Please choose at least one image file for the product.");
+      return;
+    }
 
     const payload = {
       ...data,
       categoryName: selectedCategory ? selectedCategory.name : "Fine Jewellery",
-      images: productImages.length > 0 ? productImages : [
-        "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=800&q=80"
-      ],
+      images: productImages,
       primaryImageIndex: primaryImageIdx,
       tags: data.tags ? data.tags.split(",").map((t) => t.trim()) : ["Bridal"],
     };
@@ -291,7 +383,7 @@ export const ProductManagementPage: React.FC = () => {
           <Select
             options={[
               { label: "All Categories", value: "all" },
-              ...(categories?.map((c) => ({ label: c.name, value: c.id })) || []),
+              ...(categoriesList.map((c) => ({ label: c.name, value: c.id })) || []),
             ]}
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
@@ -316,22 +408,27 @@ export const ProductManagementPage: React.FC = () => {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {productsData?.items.map((prod) => {
+            {productsList.map((prod) => {
               const estimate = calculateJewelleryPriceEstimate(
                 prod.netWeight,
                 prod.purity,
                 pricing?.rates || [],
-                prod.makingChargesType,
+                prod.makingChargeType || prod.makingChargesType || "PERCENTAGE",
                 prod.makingChargeValue,
                 pricing?.gstPercent || 3
               );
+
+              const prodImages = (prod.imageUrls && prod.imageUrls.length > 0) ? prod.imageUrls : (prod.images && prod.images.length > 0 ? prod.images : [
+                "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=800&q=80"
+              ]);
+              const coverImg = prod.primaryImageUrl || prodImages[prod.primaryImageIndex || 0] || prodImages[0];
 
               return (
                 <TableRow key={prod.id}>
                   <TableCell>
                     <div className="flex items-center gap-3">
                       <img
-                        src={prod.images[prod.primaryImageIndex || 0] || prod.images[0]}
+                        src={coverImg}
                         alt={prod.title}
                         className="w-12 h-12 object-cover border border-gray-200 shrink-0"
                       />
@@ -431,7 +528,7 @@ export const ProductManagementPage: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <Select
               label="Category"
-              options={categories?.map((c) => ({ label: c.name, value: c.id })) || []}
+              options={categoriesList.map((c) => ({ label: c.name, value: c.id })) || []}
               {...register("categoryId")}
               error={errors.categoryId?.message}
               required

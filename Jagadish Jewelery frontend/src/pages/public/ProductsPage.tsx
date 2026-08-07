@@ -42,13 +42,17 @@ export const ProductsPage: React.FC = () => {
   }, [search, category, purity, metal, minWeight, maxWeight, sort, page, setSearchParams]);
 
   // Fetch Categories
-  const { data: categories } = useQuery<Category[]>({
+  const { data: rawCategories } = useQuery<any>({
     queryKey: ["categories"],
     queryFn: async () => {
       const res = await api.get("/categories");
       return res.data;
     },
   });
+
+  const categoriesList: Category[] = Array.isArray(rawCategories)
+    ? rawCategories
+    : rawCategories?.content || rawCategories?.items || rawCategories?.data || [];
 
   // Fetch Pricing
   const { data: pricing } = useQuery<PricingConfig>({
@@ -60,7 +64,7 @@ export const ProductsPage: React.FC = () => {
   });
 
   // Fetch Products with filters
-  const { data: productsData, isLoading } = useQuery<PaginatedResponse<Product>>({
+  const { data: productsData, isLoading } = useQuery<any>({
     queryKey: ["products", search, category, purity, metal, minWeight, maxWeight, sort, page],
     queryFn: async () => {
       const params = new URLSearchParams();
@@ -78,6 +82,14 @@ export const ProductsPage: React.FC = () => {
       return res.data;
     },
   });
+
+  const productsList: Product[] = Array.isArray(productsData)
+    ? productsData
+    : productsData?.items || productsData?.content || productsData?.data || [];
+
+  const totalProducts = typeof productsData === "object" && productsData !== null
+    ? productsData.total ?? productsData.totalElements ?? productsList.length
+    : productsList.length;
 
   const handleResetFilters = () => {
     setSearch("");
@@ -103,7 +115,7 @@ export const ProductsPage: React.FC = () => {
             <h1 className="font-serif font-bold text-3xl sm:text-4xl text-[#1E1E1E]">Royal Catalogue Showcase</h1>
           </div>
           <p className="text-xs text-gray-500 max-w-sm">
-            Showing {productsData?.total || 0} master creations. All prices are daily benchmark estimates inclusive of gold bullion rate, making charges, and 3% GST.
+            Showing {totalProducts} master creations. All prices are daily benchmark estimates inclusive of gold bullion rate, making charges, and 3% GST.
           </p>
         </div>
       </div>
@@ -123,7 +135,7 @@ export const ProductsPage: React.FC = () => {
           <Select
             options={[
               { label: "All Categories", value: "all" },
-              ...(categories?.map((c) => ({ label: c.name, value: c.id })) || []),
+              ...(categoriesList.map((c) => ({ label: c.name, value: c.id })) || []),
             ]}
             value={category}
             onChange={(e) => { setCategory(e.target.value); setPage(1); }}
@@ -210,7 +222,7 @@ export const ProductsPage: React.FC = () => {
             <ProductCardSkeleton key={n} />
           ))}
         </div>
-      ) : productsData?.items.length === 0 ? (
+      ) : productsList.length === 0 ? (
         <EmptyState
           title="No Matching Jewellery Found"
           description="We could not find any design matching your selected filter criteria. Try clearing search filters or selecting another category."
@@ -220,22 +232,27 @@ export const ProductsPage: React.FC = () => {
         />
       ) : viewMode === "grid" ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 lg:grid-cols-4 gap-6">
-          {productsData?.items.map((product) => {
+          {productsList.map((product) => {
             const estimate = calculateJewelleryPriceEstimate(
               product.netWeight,
               product.purity,
               pricing?.rates || [],
-              product.makingChargesType,
+              product.makingChargeType || product.makingChargesType || "PERCENTAGE",
               product.makingChargeValue,
               pricing?.gstPercent || 3
             );
+
+            const prodImages = (product.imageUrls && product.imageUrls.length > 0) ? product.imageUrls : (product.images && product.images.length > 0 ? product.images : [
+              "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=1200&q=80"
+            ]);
+            const coverImg = product.primaryImageUrl || prodImages[product.primaryImageIndex || 0] || prodImages[0];
 
             return (
               <Card key={product.id} className="group flex flex-col justify-between">
                 <div>
                   <div className="relative h-64 bg-gray-100 overflow-hidden">
                     <img
-                      src={product.images[product.primaryImageIndex || 0] || product.images[0]}
+                      src={coverImg}
                       alt={product.title}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                     />
@@ -280,15 +297,20 @@ export const ProductsPage: React.FC = () => {
       ) : (
         /* List View */
         <div className="space-y-4">
-          {productsData?.items.map((product) => {
+          {productsList.map((product) => {
             const estimate = calculateJewelleryPriceEstimate(
               product.netWeight,
               product.purity,
               pricing?.rates || [],
-              product.makingChargesType,
+              product.makingChargeType || product.makingChargesType || "PERCENTAGE",
               product.makingChargeValue,
               pricing?.gstPercent || 3
             );
+
+            const prodImages = (product.imageUrls && product.imageUrls.length > 0) ? product.imageUrls : (product.images && product.images.length > 0 ? product.images : [
+              "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=1200&q=80"
+            ]);
+            const coverImg = product.primaryImageUrl || prodImages[product.primaryImageIndex || 0] || prodImages[0];
 
             return (
               <div
@@ -297,7 +319,7 @@ export const ProductsPage: React.FC = () => {
               >
                 <div className="flex flex-col sm:flex-row items-center gap-6 w-full md:w-auto">
                   <img
-                    src={product.images[product.primaryImageIndex || 0] || product.images[0]}
+                    src={coverImg}
                     alt={product.title}
                     className="w-32 h-32 object-cover border border-gray-200 shrink-0"
                   />

@@ -69,14 +69,16 @@ export const ProductDetailsPage: React.FC = () => {
     product.netWeight,
     product.purity,
     pricing?.rates || [],
-    product.makingChargesType,
+    product.makingChargeType || product.makingChargesType || "PERCENTAGE",
     product.makingChargeValue,
     pricing?.gstPercent || 3
   );
 
-  const images = product.images.length > 0 ? product.images : [
-    "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=1200&q=80"
-  ];
+  const images = (product.imageUrls && product.imageUrls.length > 0)
+    ? product.imageUrls
+    : (product.images && product.images.length > 0 ? product.images : [
+        "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=1200&q=80"
+      ]);
 
   const whatsappMessage = encodeURIComponent(
     `Namaste Jagadish Jewellers, I am interested in inquiring about "${product.title}" (Code: ${product.code}). Estimated Price: ${formatINR(estimate.estimatedTotal)}. Please inform me about showroom availability.`

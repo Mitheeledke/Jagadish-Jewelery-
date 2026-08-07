@@ -49,7 +49,8 @@ export const AdminLoginPage: React.FC = () => {
       toast.success("Welcome Back", "Staff session authenticated successfully.");
       navigate(from, { replace: true });
     } catch (err: any) {
-      toast.error("Authentication Failed", err?.response?.data?.message || "Invalid credentials.");
+      const message = err?.response?.data?.message || err?.message || "Invalid credentials.";
+      toast.error("Authentication Failed", message);
     }
   };
 

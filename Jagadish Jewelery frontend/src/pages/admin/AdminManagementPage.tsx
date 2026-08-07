@@ -19,7 +19,7 @@ const adminSchema = z.object({
   name: z.string().min(2, "Name is required"),
   email: z.string().email("Valid email required"),
   role: z.enum(["SUPER_ADMIN", "CATALOGUE_MANAGER", "VIEWER"]),
-  status: z.enum(["active", "inactive"]),
+  status: z.enum(["ACTIVE", "INACTIVE", "active", "inactive"]),
 });
 
 type AdminFormData = z.infer<typeof adminSchema>;
@@ -78,7 +78,7 @@ export const AdminManagementPage: React.FC = () => {
       name: "",
       email: "",
       role: "CATALOGUE_MANAGER",
-      status: "active",
+      status: "ACTIVE",
     });
     setIsModalOpen(true);
   };
@@ -89,7 +89,7 @@ export const AdminManagementPage: React.FC = () => {
       name: user.name,
       email: user.email,
       role: user.role,
-      status: user.status,
+      status: (user.status?.toUpperCase() === "ACTIVE" ? "ACTIVE" : "INACTIVE") as any,
     });
     setIsModalOpen(true);
   };
@@ -100,10 +100,14 @@ export const AdminManagementPage: React.FC = () => {
   };
 
   const onSubmit = (data: AdminFormData) => {
+    const payload = {
+      ...data,
+      status: data.status.toUpperCase(),
+    };
     if (editingAdmin) {
-      updateMutation.mutate({ id: editingAdmin.id, data });
+      updateMutation.mutate({ id: editingAdmin.id, data: payload as any });
     } else {
-      createMutation.mutate(data);
+      createMutation.mutate(payload as any);
     }
   };
 
@@ -137,36 +141,42 @@ export const AdminManagementPage: React.FC = () => {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {admins?.map((user) => (
-              <TableRow key={user.id}>
-                <TableCell>
-                  <div className="flex items-center gap-3">
-                    <img src={user.avatar} alt={user.name} className="w-9 h-9 rounded-full object-cover border border-[#D4AF37]" />
-                    <span className="font-bold text-xs text-[#1E1E1E]">{user.name}</span>
-                  </div>
-                </TableCell>
-                <TableCell className="font-mono text-xs">{user.email}</TableCell>
-                <TableCell>
-                  <Badge variant="gold" size="sm">{user.role.replace("_", " ")}</Badge>
-                </TableCell>
-                <TableCell>
-                  <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 uppercase ${user.status === "active" ? "bg-emerald-50 text-emerald-700 border border-emerald-300" : "bg-gray-100 text-gray-600"}`}>
-                    {user.status}
-                  </span>
-                </TableCell>
-                <TableCell className="text-xs text-gray-500 font-mono">
-                  {user.lastLogin !== "-" ? new Date(user.lastLogin).toLocaleString() : "-"}
-                </TableCell>
-                <TableCell className="text-right">
-                  <button
-                    onClick={() => openEditModal(user)}
-                    className="p-1.5 text-gray-600 hover:text-[#D4AF37] transition-colors"
-                  >
-                    <Edit2 className="w-4 h-4" />
-                  </button>
-                </TableCell>
-              </TableRow>
-            ))}
+            {admins?.map((user) => {
+              const avatar = user.avatarUrl || user.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80";
+              const lastLog = user.lastLoginAt || user.lastLogin || "-";
+              const isActive = user.status === "ACTIVE" || user.status === "active";
+
+              return (
+                <TableRow key={user.id}>
+                  <TableCell>
+                    <div className="flex items-center gap-3">
+                      <img src={avatar} alt={user.name} className="w-9 h-9 rounded-full object-cover border border-[#D4AF37]" />
+                      <span className="font-bold text-xs text-[#1E1E1E]">{user.name}</span>
+                    </div>
+                  </TableCell>
+                  <TableCell className="font-mono text-xs">{user.email}</TableCell>
+                  <TableCell>
+                    <Badge variant="gold" size="sm">{user.role.replace(/_/g, " ")}</Badge>
+                  </TableCell>
+                  <TableCell>
+                    <span className={`inline-flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 uppercase ${isActive ? "bg-emerald-50 text-emerald-700 border border-emerald-300" : "bg-gray-100 text-gray-600"}`}>
+                      {isActive ? "ACTIVE" : "INACTIVE"}
+                    </span>
+                  </TableCell>
+                  <TableCell className="text-xs text-gray-500 font-mono">
+                    {lastLog !== "-" && lastLog ? new Date(lastLog).toLocaleString() : "-"}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <button
+                      onClick={() => openEditModal(user)}
+                      className="p-1.5 text-gray-600 hover:text-[#D4AF37] transition-colors"
+                    >
+                      <Edit2 className="w-4 h-4" />
+                    </button>
+                  </TableCell>
+                </TableRow>
+              );
+            })}
           </TableBody>
         </Table>
       )}
@@ -195,8 +205,8 @@ export const AdminManagementPage: React.FC = () => {
           <Select
             label="Account Status"
             options={[
-              { label: "Active", value: "active" },
-              { label: "Inactive", value: "inactive" },
+              { label: "Active", value: "ACTIVE" },
+              { label: "Inactive", value: "INACTIVE" },
             ]}
             {...register("status")}
           />

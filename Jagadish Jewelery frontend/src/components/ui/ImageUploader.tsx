@@ -3,9 +3,9 @@ import { Upload, X, Star, Image as ImageIcon } from "lucide-react";
 import { Button } from "./Button";
 
 interface ImageUploaderProps {
-  images: string[];
+  images: Array<string | File>;
   primaryIndex: number;
-  onChange: (images: string[], primaryIndex: number) => void;
+  onChange: (images: Array<string | File>, primaryIndex: number) => void;
   maxImages?: number;
 }
 
@@ -15,31 +15,16 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
   onChange,
   maxImages = 6,
 }) => {
-  const [urlInput, setUrlInput] = useState("");
-
-  const handleAddUrl = () => {
-    if (!urlInput.trim()) return;
-    if (images.length >= maxImages) return;
-    const newImages = [...images, urlInput.trim()];
-    onChange(newImages, primaryIndex);
-    setUrlInput("");
-  };
-
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
-    Array.from(files).forEach((file) => {
-      if (images.length >= maxImages) return;
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        if (event.target?.result) {
-          const newImages = [...images, event.target.result as string];
-          onChange(newImages, primaryIndex);
-        }
-      };
-      reader.readAsDataURL(file as Blob);
-    });
+    const selectedFiles = Array.from(files).filter((file) => file.type.startsWith("image/"));
+    if (selectedFiles.length === 0) return;
+
+    const newImages = [...images, ...selectedFiles].slice(0, maxImages);
+    onChange(newImages, primaryIndex);
+    e.target.value = "";
   };
 
   const handleRemove = (index: number) => {
@@ -86,48 +71,43 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
           </label>
         </div>
 
-        <div className="mt-4 pt-4 border-t border-gray-200 flex gap-2 max-w-lg mx-auto">
-          <input
-            type="url"
-            placeholder="Or paste high-res image URL (e.g. https://images.unsplash.com/...)"
-            value={urlInput}
-            onChange={(e) => setUrlInput(e.target.value)}
-            className="flex-1 bg-white border border-gray-300 text-xs px-3 py-2 focus:outline-none focus:border-[#D4AF37]"
-          />
-          <Button type="button" variant="gold" size="sm" onClick={handleAddUrl}>
-            Add URL
-          </Button>
+        <div className="mt-4 pt-4 border-t border-gray-200 text-center">
+          <p className="text-[11px] text-gray-500">Select one or more real image files from your device.</p>
         </div>
       </div>
 
-      {/* Thumbnails Grid */}
+      {/* Thumbnails */}
       {images.length > 0 && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
+        <div className="flex flex-wrap gap-2">
           {images.map((img, idx) => {
             const isPrimary = idx === primaryIndex;
             return (
               <div
                 key={idx}
-                className={`relative group border-2 transition-all bg-black/5 overflow-hidden aspect-square ${
-                  isPrimary ? "border-[#D4AF37] ring-2 ring-[#D4AF37]/30" : "border-gray-200"
+                className={`relative group border transition-all bg-black/5 overflow-hidden h-20 w-20 shrink-0 rounded-sm ${
+                  isPrimary ? "border-[#D4AF37] ring-1 ring-[#D4AF37]/30" : "border-gray-200"
                 }`}
               >
-                <img src={img} alt={`Product ${idx + 1}`} className="w-full h-full object-cover" />
+                <img
+                  src={typeof img === "string" ? img : URL.createObjectURL(img)}
+                  alt={`Product ${idx + 1}`}
+                  className="w-full h-full object-cover"
+                />
 
                 {/* Primary Badge */}
                 {isPrimary && (
-                  <span className="absolute top-2 left-2 bg-[#D4AF37] text-white text-[10px] font-bold px-2 py-0.5 uppercase tracking-wider shadow">
-                    Primary Cover
+                  <span className="absolute top-1 left-1 bg-[#D4AF37] text-white text-[8px] font-bold px-1.5 py-0.5 uppercase tracking-wider shadow">
+                    Cover
                   </span>
                 )}
 
                 {/* Action Controls Overlay */}
-                <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-1">
                   {!isPrimary && (
                     <button
                       type="button"
                       onClick={() => handleSetPrimary(idx)}
-                      className="p-1.5 bg-[#D4AF37] text-white hover:bg-white hover:text-[#D4AF37] transition-colors"
+                      className="p-1 bg-[#D4AF37] text-white hover:bg-white hover:text-[#D4AF37] transition-colors"
                       title="Set as Primary Cover Image"
                     >
                       <Star className="w-4 h-4 fill-current" />
@@ -136,7 +116,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
                   <button
                     type="button"
                     onClick={() => handleRemove(idx)}
-                    className="p-1.5 bg-red-600 text-white hover:bg-red-700 transition-colors"
+                    className="p-1 bg-red-600 text-white hover:bg-red-700 transition-colors"
                     title="Remove image"
                   >
                     <X className="w-4 h-4" />

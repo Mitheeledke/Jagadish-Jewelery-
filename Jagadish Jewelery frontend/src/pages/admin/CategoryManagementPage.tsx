@@ -17,7 +17,6 @@ import { useToast } from "../../context/ToastContext";
 const categorySchema = z.object({
   name: z.string().min(2, "Category name is required"),
   description: z.string().min(5, "Description is required"),
-  image: z.string().url("Valid image URL is required"),
   displayOrder: z.number().min(1),
 });
 
@@ -30,14 +29,19 @@ export const CategoryManagementPage: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [deleteCategory, setDeleteCategory] = useState<Category | null>(null);
+  const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null);
 
-  const { data: categories, isLoading } = useQuery<Category[]>({
+  const { data: rawCategories, isLoading } = useQuery<any>({
     queryKey: ["categories"],
     queryFn: async () => {
       const res = await api.get("/categories");
       return res.data;
     },
   });
+
+  const categoriesList: Category[] = Array.isArray(rawCategories)
+    ? rawCategories
+    : rawCategories?.content || rawCategories?.items || rawCategories?.data || [];
 
   const {
     register,
@@ -50,7 +54,17 @@ export const CategoryManagementPage: React.FC = () => {
 
   const createMutation = useMutation({
     mutationFn: async (data: CategoryFormData) => {
-      const res = await api.post("/categories", data);
+      const formData = new FormData();
+      formData.append("name", data.name);
+      formData.append("description", data.description);
+      formData.append("displayOrder", String(data.displayOrder));
+      formData.append("active", "true");
+
+      if (selectedImageFile) {
+        formData.append("image", selectedImageFile);
+      }
+
+      const res = await api.post("/categories", formData);
       return res.data;
     },
     onSuccess: () => {
@@ -62,7 +76,17 @@ export const CategoryManagementPage: React.FC = () => {
 
   const updateMutation = useMutation({
     mutationFn: async ({ id, data }: { id: string; data: CategoryFormData }) => {
-      const res = await api.put(`/categories/${id}`, data);
+      const formData = new FormData();
+      formData.append("name", data.name);
+      formData.append("description", data.description);
+      formData.append("displayOrder", String(data.displayOrder));
+      formData.append("active", "true");
+
+      if (selectedImageFile) {
+        formData.append("image", selectedImageFile);
+      }
+
+      const res = await api.put(`/categories/${id}`, formData);
       return res.data;
     },
     onSuccess: () => {
@@ -86,21 +110,21 @@ export const CategoryManagementPage: React.FC = () => {
 
   const openCreateModal = () => {
     setEditingCategory(null);
+    setSelectedImageFile(null);
     reset({
       name: "",
       description: "",
-      image: "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=800&q=80",
-      displayOrder: (categories?.length || 0) + 1,
+      displayOrder: (categoriesList.length || 0) + 1,
     });
     setIsModalOpen(true);
   };
 
   const openEditModal = (cat: Category) => {
     setEditingCategory(cat);
+    setSelectedImageFile(null);
     reset({
       name: cat.name,
       description: cat.description,
-      image: cat.image,
       displayOrder: cat.displayOrder,
     });
     setIsModalOpen(true);
@@ -109,9 +133,15 @@ export const CategoryManagementPage: React.FC = () => {
   const closeModal = () => {
     setIsModalOpen(false);
     setEditingCategory(null);
+    setSelectedImageFile(null);
   };
 
   const onSubmit = (data: CategoryFormData) => {
+    if (!editingCategory && !selectedImageFile) {
+      toast.error("Image Required", "Please choose an image file to upload for the new category.");
+      return;
+    }
+
     if (editingCategory) {
       updateMutation.mutate({ id: editingCategory.id, data });
     } else {
@@ -148,14 +178,17 @@ export const CategoryManagementPage: React.FC = () => {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {categories?.map((cat) => (
-              <TableRow key={cat.id}>
-                <TableCell>
-                  <div className="flex items-center gap-3">
-                    <img src={cat.image} alt={cat.name} className="w-12 h-12 object-cover border border-gray-200" />
-                    <span className="font-mono text-xs font-bold text-[#D4AF37]">#{cat.displayOrder}</span>
-                  </div>
-                </TableCell>
+            {categoriesList.map((cat) => {
+              const catImg = cat.imageUrl || cat.image || "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=800&q=80";
+
+              return (
+                <TableRow key={cat.id}>
+                  <TableCell>
+                    <div className="flex items-center gap-3">
+                      <img src={catImg} alt={cat.name} className="w-12 h-12 object-cover border border-gray-200" />
+                      <span className="font-mono text-xs font-bold text-[#D4AF37]">#{cat.displayOrder || 1}</span>
+                    </div>
+                  </TableCell>
                 <TableCell>
                   <h4 className="font-serif font-bold text-xs text-[#1E1E1E]">{cat.name}</h4>
                   <span className="text-[10px] text-gray-400 font-mono">{cat.slug}</span>
@@ -181,7 +214,8 @@ export const CategoryManagementPage: React.FC = () => {
                   </div>
                 </TableCell>
               </TableRow>
-            ))}
+            );
+          })}
           </TableBody>
         </Table>
       )}
@@ -202,13 +236,20 @@ export const CategoryManagementPage: React.FC = () => {
             required
           />
 
-          <Input
-            label="Banner Image URL"
-            placeholder="https://images.unsplash.com/..."
-            {...register("image")}
-            error={errors.image?.message}
-            required
-          />
+          <div className="space-y-2">
+            <label className="text-xs font-semibold tracking-wider uppercase text-gray-700">
+              Banner Image File
+            </label>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => setSelectedImageFile(e.target.files?.[0] || null)}
+              className="block w-full text-xs text-gray-600 file:mr-3 file:py-2 file:px-3 file:border-0 file:bg-[#1E1E1E] file:text-white file:text-[11px] file:font-semibold file:cursor-pointer"
+            />
+            <p className="text-[11px] text-gray-500">
+              {selectedImageFile ? `Selected: ${selectedImageFile.name}` : "Upload a real image file for the category."}
+            </p>
+          </div>
 
           <Input
             label="Display Order Sequence"

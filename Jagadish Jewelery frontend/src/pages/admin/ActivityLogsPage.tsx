@@ -10,7 +10,7 @@ import { ActivityLog } from "../../types";
 export const ActivityLogsPage: React.FC = () => {
   const [filter, setFilter] = useState("");
 
-  const { data: logs, isLoading } = useQuery<ActivityLog[]>({
+  const { data: rawLogsData, isLoading } = useQuery<any>({
     queryKey: ["activity-logs"],
     queryFn: async () => {
       const res = await api.get("/activity-logs");
@@ -18,11 +18,22 @@ export const ActivityLogsPage: React.FC = () => {
     },
   });
 
-  const filteredLogs = logs?.filter((log) =>
-    log.details.toLowerCase().includes(filter.toLowerCase()) ||
-    log.adminName.toLowerCase().includes(filter.toLowerCase()) ||
-    log.action.toLowerCase().includes(filter.toLowerCase())
-  );
+  const logsList: ActivityLog[] = Array.isArray(rawLogsData)
+    ? rawLogsData
+    : rawLogsData?.content || rawLogsData?.data || [];
+
+  const filteredLogs = logsList.filter((log) => {
+    const detailsText = log.description || log.details || "";
+    const adminName = log.performedByName || log.adminName || "";
+    const actionName = log.action || "";
+    const q = filter.toLowerCase();
+
+    return (
+      detailsText.toLowerCase().includes(q) ||
+      adminName.toLowerCase().includes(q) ||
+      actionName.toLowerCase().includes(q)
+    );
+  });
 
   return (
     <div className="space-y-8">
@@ -61,17 +72,19 @@ export const ActivityLogsPage: React.FC = () => {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filteredLogs?.map((log) => (
+            {filteredLogs.map((log) => (
               <TableRow key={log.id}>
                 <TableCell className="font-mono text-xs text-gray-500 whitespace-nowrap">
-                  {new Date(log.timestamp).toLocaleString()}
+                  {new Date(log.createdAt || log.timestamp || Date.now()).toLocaleString()}
                 </TableCell>
-                <TableCell className="font-bold text-xs text-[#1E1E1E]">{log.adminName}</TableCell>
+                <TableCell className="font-bold text-xs text-[#1E1E1E]">
+                  {log.performedByName || log.adminName || "System Admin"}
+                </TableCell>
                 <TableCell>
                   <Badge variant="gold" size="sm">{log.action}</Badge>
                 </TableCell>
-                <TableCell className="text-xs font-mono">{log.entityType}</TableCell>
-                <TableCell className="text-xs text-gray-700">{log.details}</TableCell>
+                <TableCell className="text-xs font-mono">{log.entityType || "SYSTEM"}</TableCell>
+                <TableCell className="text-xs text-gray-700">{log.description || log.details}</TableCell>
                 <TableCell className="font-mono text-[10px] text-gray-400">{log.ipAddress}</TableCell>
               </TableRow>
             ))}
