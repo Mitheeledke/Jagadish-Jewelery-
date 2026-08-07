@@ -1,17 +1,23 @@
 package com.jagadishjewellers.backend.service.impl;
 
+import com.jagadishjewellers.backend.dto.ActivityLogCommand;
 import com.jagadishjewellers.backend.dto.request.CreateCategoryRequest;
 import com.jagadishjewellers.backend.dto.request.UpdateCategoryRequest;
 import com.jagadishjewellers.backend.dto.response.CategoryResponse;
+import com.jagadishjewellers.backend.entity.AdminUser;
 import com.jagadishjewellers.backend.entity.Category;
+import com.jagadishjewellers.backend.enums.ActivityAction;
+import com.jagadishjewellers.backend.enums.EntityType;
 import com.jagadishjewellers.backend.exception.DuplicateResourceException;
 import com.jagadishjewellers.backend.exception.ResourceNotFoundException;
 import com.jagadishjewellers.backend.mapper.CategoryMapper;
 import com.jagadishjewellers.backend.repository.CategoryRepository;
+import com.jagadishjewellers.backend.service.interfaces.ActivityLogService;
 import com.jagadishjewellers.backend.service.interfaces.CategoryService;
 import com.jagadishjewellers.backend.storage.dto.UploadResponse;
 import com.jagadishjewellers.backend.storage.enums.BucketType;
 import com.jagadishjewellers.backend.storage.service.StorageService;
+import com.jagadishjewellers.backend.util.SecurityUtils;
 import com.jagadishjewellers.backend.util.SlugUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -30,6 +36,7 @@ public class CategoryServiceImpl implements CategoryService {
     private final CategoryMapper categoryMapper;
     private final StorageService storageService;
     private final SlugUtil slugUtil;
+    private final ActivityLogService activityLogService;
 
     @Override
     public CategoryResponse createCategory(CreateCategoryRequest request) {
@@ -49,9 +56,25 @@ public class CategoryServiceImpl implements CategoryService {
             category.setImageUrl(uploadResponse.getUrl());
         }
 
-        return categoryMapper.toResponse(
-                categoryRepository.save(category)
+        categoryRepository.save(category);
+        AdminUser currentAdmin = SecurityUtils.getCurrentAdmin();
+
+        activityLogService.log(
+                ActivityLogCommand.builder()
+                        .performedById(currentAdmin.getId())
+                        .performedByName(currentAdmin.getName())
+                        .action(ActivityAction.CREATE_CATEGORY)
+                        .entityType(EntityType.CATEGORY)
+                        .targetEntityId(category.getId())
+                        .title("Category Created")
+                        .description(
+                                "Created category: "
+                                        + category.getName()
+                        )
+                        .build()
         );
+
+        return categoryMapper.toResponse(category);
     }
 
     @Override
@@ -80,9 +103,25 @@ public class CategoryServiceImpl implements CategoryService {
             category.setImageUrl(uploadResponse.getUrl());
         }
 
-        return categoryMapper.toResponse(
-                categoryRepository.save(category)
+        categoryRepository.save(category);
+        AdminUser currentAdmin = SecurityUtils.getCurrentAdmin();
+
+        activityLogService.log(
+                ActivityLogCommand.builder()
+                        .performedById(currentAdmin.getId())
+                        .performedByName(currentAdmin.getName())
+                        .action(ActivityAction.UPDATE_CATEGORY)
+                        .entityType(EntityType.CATEGORY)
+                        .targetEntityId(category.getId())
+                        .title("Category Updated")
+                        .description(
+                                "Updated category: "
+                                        + category.getName()
+                        )
+                        .build()
         );
+
+        return categoryMapper.toResponse(category);
     }
 
     @Override
@@ -135,6 +174,22 @@ public class CategoryServiceImpl implements CategoryService {
         }
 
         categoryRepository.delete(category);
+        AdminUser currentAdmin = SecurityUtils.getCurrentAdmin();
+
+        activityLogService.log(
+                ActivityLogCommand.builder()
+                        .performedById(currentAdmin.getId())
+                        .performedByName(currentAdmin.getName())
+                        .action(ActivityAction.DELETE_CATEGORY)
+                        .entityType(EntityType.CATEGORY)
+                        .targetEntityId(category.getId())
+                        .title("Category Deleted")
+                        .description(
+                                "Deleted category: "
+                                        + category.getName()
+                        )
+                        .build()
+        );
     }
 
     @Override

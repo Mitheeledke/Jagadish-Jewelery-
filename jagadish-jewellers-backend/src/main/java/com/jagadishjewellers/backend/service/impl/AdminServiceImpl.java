@@ -1,15 +1,21 @@
 package com.jagadishjewellers.backend.service.impl;
 
+import com.jagadishjewellers.backend.dto.ActivityLogCommand;
 import com.jagadishjewellers.backend.dto.request.CreateAdminRequest;
 import com.jagadishjewellers.backend.dto.request.UpdateAdminRequest;
 import com.jagadishjewellers.backend.dto.response.AdminResponse;
 import com.jagadishjewellers.backend.entity.AdminUser;
+import com.jagadishjewellers.backend.enums.ActivityAction;
 import com.jagadishjewellers.backend.enums.AdminStatus;
+import com.jagadishjewellers.backend.enums.EntityType;
 import com.jagadishjewellers.backend.exception.DuplicateResourceException;
 import com.jagadishjewellers.backend.exception.ResourceNotFoundException;
 import com.jagadishjewellers.backend.mapper.AdminMapper;
 import com.jagadishjewellers.backend.repository.AdminRepository;
+import com.jagadishjewellers.backend.service.interfaces.ActivityLogService;
 import com.jagadishjewellers.backend.service.interfaces.AdminService;
+import com.jagadishjewellers.backend.util.SecurityUtils;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -26,6 +32,7 @@ public class AdminServiceImpl implements AdminService {
     private final AdminRepository adminRepository;
     private final AdminMapper adminMapper;
     private final PasswordEncoder passwordEncoder;
+    private final ActivityLogService activityLogService;
 
     @Override
     @Transactional(readOnly = true)
@@ -65,21 +72,47 @@ public class AdminServiceImpl implements AdminService {
         admin.setStatus(AdminStatus.ACTIVE);
 
         admin = adminRepository.save(admin);
+        AdminUser currentAdmin = SecurityUtils.getCurrentAdmin();
+
+        activityLogService.log(
+        ActivityLogCommand.builder()
+                .performedById(currentAdmin.getId())
+                .performedByName(currentAdmin.getName())
+                .action(ActivityAction.CREATE_ADMIN)
+                .entityType(EntityType.ADMIN)
+                .targetEntityId(admin.getId())
+                .description("Created administrator: " + admin.getEmail())
+                .build()
+);
 
         return adminMapper.toResponse(admin);
     }
 
     @Override
-    public AdminResponse updateAdmin(
-            UUID id,
-            UpdateAdminRequest request
-    ) {
+    public AdminResponse updateAdmin( UUID id, UpdateAdminRequest request) {
 
         AdminUser admin = getActiveAdmin(id);
 
         adminMapper.updateEntity(request, admin);
 
         admin = adminRepository.save(admin);
+
+        AdminUser currentAdmin = SecurityUtils.getCurrentAdmin();
+
+        activityLogService.log(
+                ActivityLogCommand.builder()
+                        .performedById(currentAdmin.getId())
+                        .performedByName(currentAdmin.getName())
+                        .action(ActivityAction.UPDATE_ADMIN)
+                        .entityType(EntityType.ADMIN)
+                        .targetEntityId(admin.getId())
+                        .title("Administrator Updated")
+                        .description(
+                                "Updated administrator: "
+                                        + admin.getEmail()
+                        )
+                        .build()
+        );
 
         return adminMapper.toResponse(admin);
     }   
@@ -92,6 +125,23 @@ public class AdminServiceImpl implements AdminService {
         admin.setStatus(AdminStatus.DELETED);
 
         adminRepository.save(admin);
+        
+        AdminUser currentAdmin = SecurityUtils.getCurrentAdmin();
+
+        activityLogService.log(
+                ActivityLogCommand.builder()
+                        .performedById(currentAdmin.getId())
+                        .performedByName(currentAdmin.getName())
+                        .action(ActivityAction.DELETE_ADMIN)
+                        .entityType(EntityType.ADMIN)
+                        .targetEntityId(admin.getId())
+                        .title("Administrator Deleted")
+                        .description(
+                                "Deleted administrator: "
+                                        + admin.getEmail()
+                        )
+                        .build()
+        );
     }
 
     private AdminUser getActiveAdmin(UUID id) {

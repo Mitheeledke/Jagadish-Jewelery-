@@ -1,16 +1,23 @@
 package com.jagadishjewellers.backend.service.impl;
 
+import com.jagadishjewellers.backend.dto.ActivityLogCommand;
 import com.jagadishjewellers.backend.dto.request.PricingRateRequest;
 import com.jagadishjewellers.backend.dto.request.UpdatePricingRequest;
 import com.jagadishjewellers.backend.dto.response.PricingResponse;
+import com.jagadishjewellers.backend.entity.AdminUser;
 import com.jagadishjewellers.backend.entity.PricingConfig;
 import com.jagadishjewellers.backend.entity.PricingRate;
+import com.jagadishjewellers.backend.enums.ActivityAction;
+import com.jagadishjewellers.backend.enums.EntityType;
 import com.jagadishjewellers.backend.exception.BadRequestException;
 import com.jagadishjewellers.backend.exception.ResourceNotFoundException;
 import com.jagadishjewellers.backend.mapper.PricingMapper;
 import com.jagadishjewellers.backend.repository.PricingConfigRepository;
 import com.jagadishjewellers.backend.repository.PricingRateRepository;
+import com.jagadishjewellers.backend.service.interfaces.ActivityLogService;
 import com.jagadishjewellers.backend.service.interfaces.PricingService;
+import com.jagadishjewellers.backend.util.SecurityUtils;
+
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -26,6 +33,7 @@ public class PricingServiceImpl implements PricingService {
     private final PricingConfigRepository pricingConfigRepository;
     private final PricingRateRepository pricingRateRepository;
     private final PricingMapper pricingMapper;
+    private final ActivityLogService activityLogService;
 
     @Override
     @Transactional(readOnly = true)
@@ -64,6 +72,29 @@ public class PricingServiceImpl implements PricingService {
 
         // Save immediately to guarantee an ID exists for new configurations
         pricingConfig = pricingConfigRepository.save(pricingConfig);
+        AdminUser currentAdmin = SecurityUtils.getCurrentAdmin();
+
+        activityLogService.log(
+                ActivityLogCommand.builder()
+                        .performedById(currentAdmin.getId())
+                        .performedByName(currentAdmin.getName())
+                        .action(ActivityAction.UPDATE_PRICING)
+                        .entityType(EntityType.PRICING)
+                        .targetEntityId(pricingConfig.getId())
+                        .title("Pricing Updated")
+                        .description(
+        "Updated GST to "
+                + pricingConfig.getGstPercent()
+                + "%, default making charge to "
+                + pricingConfig.getDefaultMakingChargePercent()
+                + "%, currency to "
+                + pricingConfig.getCurrency()
+                + "% and "
+                + pricingConfig.getRates().size()
+                + " metal rate(s)."
+)
+                        .build()
+        );
 
         // 2. Optimized Bulk Batch Sync
         syncPricingRatesOptimized(pricingConfig, request, updatedBy);

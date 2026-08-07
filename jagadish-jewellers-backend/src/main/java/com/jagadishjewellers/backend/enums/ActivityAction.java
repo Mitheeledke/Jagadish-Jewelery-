@@ -4,6 +4,7 @@ public enum ActivityAction {
 
     LOGIN,
     LOGOUT,
+    REFRESH_TOKEN,
 
     CREATE_ADMIN,
     UPDATE_ADMIN,

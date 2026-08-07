@@ -8,15 +8,19 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
+import com.jagadishjewellers.backend.dto.ActivityLogCommand;
 import com.jagadishjewellers.backend.dto.request.LoginRequest;
 import com.jagadishjewellers.backend.dto.request.RefreshTokenRequest;
 import com.jagadishjewellers.backend.dto.response.AdminResponse;
 import com.jagadishjewellers.backend.dto.response.LoginResponse;
 import com.jagadishjewellers.backend.entity.AdminUser;
 import com.jagadishjewellers.backend.entity.RefreshToken;
+import com.jagadishjewellers.backend.enums.ActivityAction;
+import com.jagadishjewellers.backend.enums.EntityType;
 import com.jagadishjewellers.backend.repository.AdminRepository;
 import com.jagadishjewellers.backend.repository.RefreshTokenRepository;
 import com.jagadishjewellers.backend.security.JwtService;
+import com.jagadishjewellers.backend.service.interfaces.ActivityLogService;
 import com.jagadishjewellers.backend.service.interfaces.AuthService;
 
 import jakarta.transaction.Transactional;
@@ -30,6 +34,7 @@ public class AuthServiceImpl implements AuthService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
+    private final ActivityLogService activityLogService;
 
     @Override
     @Transactional
@@ -65,6 +70,19 @@ public class AuthServiceImpl implements AuthService {
         admin.setLastLoginAt(LocalDateTime.now());
 
         adminRepository.save(admin);
+        activityLogService.log(
+        ActivityLogCommand.builder()
+                .performedById(admin.getId())
+                .performedByName(admin.getName())
+                .action(ActivityAction.LOGIN)
+                .entityType(EntityType.AUTH)
+                .targetEntityId(admin.getId())
+                .title("Administrator Login")
+                .description(
+                        "Administrator " + admin.getEmail() + " logged in."
+                )
+                .build()
+        );
 
         return LoginResponse.builder()
 
@@ -92,6 +110,20 @@ public class AuthServiceImpl implements AuthService {
         }
         String newAccessToken = jwtService.generateAccessToken(admin);
 
+        activityLogService.log(
+        ActivityLogCommand.builder()
+                .performedById(admin.getId())
+                .performedByName(admin.getName())
+                .action(ActivityAction.REFRESH_TOKEN)
+                .entityType(EntityType.AUTH)
+                .targetEntityId(admin.getId())
+                .title("Access Token Refreshed")
+                .description(
+                        "Access token refreshed for " + admin.getEmail()
+                )
+                .build()
+        );
+
         return LoginResponse.builder()
                 .user(toResponse(admin))
                 .accessToken(newAccessToken)
@@ -102,8 +134,29 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public void logout(String refreshToken) { 
-        refreshTokenRepository.findByToken(refreshToken)
-                .ifPresent(refreshTokenRepository::delete);
+        RefreshToken token = refreshTokenRepository.findByToken(refreshToken)
+        .orElse(null);
+
+        if (token != null) {
+
+                AdminUser admin = token.getAdminUser();
+
+                refreshTokenRepository.delete(token);
+
+                activityLogService.log(
+                        ActivityLogCommand.builder()
+                                .performedById(admin.getId())
+                                .performedByName(admin.getName())
+                                .action(ActivityAction.LOGOUT)
+                                .entityType(EntityType.AUTH)
+                                .targetEntityId(admin.getId())
+                                .title("Administrator Logout")
+                                .description(
+                                        "Administrator " + admin.getEmail() + " logged out."
+                                )
+                                .build()
+                );
+        }
     }
     // Implementation of authentication service methods
 
