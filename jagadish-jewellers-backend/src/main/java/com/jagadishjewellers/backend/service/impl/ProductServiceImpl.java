@@ -38,6 +38,7 @@ import org.springframework.util.StringUtils;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -187,7 +188,10 @@ public class ProductServiceImpl implements ProductService {
                 .and(ProductSpecification.isFeatured(featured))
                 .and(ProductSpecification.isNewArrival(newArrival))
                 .and(ProductSpecification.isInStock(inStock));
-
+                
+        if (specification == null) {
+            specification = (root, query, cb) -> cb.conjunction();
+        }
         Page<Product> result = productRepository.findAll(
                 specification,
                 createPageRequest(page, limit, sort)
@@ -261,6 +265,24 @@ public class ProductServiceImpl implements ProductService {
         }
 
         String normalized = sort.trim();
+
+        // Handle legacy/simple sort aliases used by mock API / frontend
+        if (normalized.equalsIgnoreCase("newest")) {
+            return Sort.by(Sort.Direction.DESC, "createdAt");
+        }
+        if (normalized.equalsIgnoreCase("oldest")) {
+            return Sort.by(Sort.Direction.ASC, "createdAt");
+        }
+        if (normalized.equalsIgnoreCase("weight_desc")) {
+            return Sort.by(Sort.Direction.DESC, "netWeight");
+        }
+        if (normalized.equalsIgnoreCase("weight_asc")) {
+            return Sort.by(Sort.Direction.ASC, "netWeight");
+        }
+        if (normalized.equalsIgnoreCase("title")) {
+            return Sort.by(Sort.Direction.ASC, "title");
+        }
+
         String[] parts = normalized.split(",");
         String property = parts[0].trim();
         Sort.Direction direction = Sort.Direction.DESC;
@@ -274,6 +296,15 @@ public class ProductServiceImpl implements ProductService {
         }
 
         if (!StringUtils.hasText(property)) {
+            property = "createdAt";
+        }
+
+        // Validate property exists on Product entity to avoid PropertyReferenceException
+        Set<String> validProperties = Set.of("id", "code", "title", "subtitle", "purity", "metal",
+                "grossWeight", "netWeight", "gemstoneWeight", "gemstoneDetails",
+                "makingChargeType", "makingChargeValue", "description", "featured",
+                "newArrival", "inStock", "primaryImageIndex", "createdAt", "updatedAt");
+        if (!validProperties.contains(property)) {
             property = "createdAt";
         }
 

@@ -17,14 +17,20 @@ public class UrlParser {
             throw new FileStorageException("Image URL cannot be empty.");
         }
 
-        String prefix = properties.getStorage().getPublicUrl() + "/";
+        String publicUrl = properties.getStorage().getPublicUrl();
 
-        if (!imageUrl.startsWith(prefix)) {
-            throw new FileStorageException(
-                    "Invalid Supabase image URL."
-            );
+        if (!imageUrl.startsWith(publicUrl)) {
+            throw new FileStorageException("Invalid Supabase image URL: " + imageUrl);
         }
 
-        return imageUrl.substring(prefix.length());
+        // Extract relative path
+        String objectPath = imageUrl.substring(publicUrl.length());
+
+        // Clean up any leading slash (e.g. "/categories/abc.png" -> "categories/abc.png")
+        if (objectPath.startsWith("/")) {
+            objectPath = objectPath.substring(1);
+        }
+
+        return objectPath;
     }
 }

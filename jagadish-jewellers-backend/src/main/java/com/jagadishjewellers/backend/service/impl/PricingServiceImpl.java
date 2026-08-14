@@ -39,7 +39,7 @@ public class PricingServiceImpl implements PricingService {
     @Transactional(readOnly = true)
     public PricingResponse getPricing() {
         PricingConfig pricingConfig = pricingConfigRepository
-                .findFirstByDeletedFalse()
+                .findFirstActive()
                 .orElseThrow(() -> new ResourceNotFoundException("Pricing configuration not found."));
 
         PricingResponse response = pricingMapper.toResponse(pricingConfig);
@@ -57,7 +57,7 @@ public class PricingServiceImpl implements PricingService {
 
         // 1. Fetch or initialize config safely
         PricingConfig pricingConfig = pricingConfigRepository
-                .findFirstByDeletedFalse()
+                .findFirstActive()
                 .orElseGet(() -> {
                     PricingConfig newConfig = new PricingConfig();
                     newConfig.setDeleted(false);

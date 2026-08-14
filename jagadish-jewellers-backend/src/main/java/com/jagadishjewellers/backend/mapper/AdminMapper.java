@@ -5,9 +5,12 @@ import com.jagadishjewellers.backend.dto.request.CreateAdminRequest;
 import com.jagadishjewellers.backend.dto.request.UpdateAdminRequest;
 import com.jagadishjewellers.backend.dto.response.AdminResponse;
 import com.jagadishjewellers.backend.entity.AdminUser;
+
+import org.mapstruct.BeanMapping;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
+import org.mapstruct.NullValuePropertyMappingStrategy;
 
 @Mapper(config = MapperConfiguration.class)
 public interface AdminMapper {
@@ -23,6 +26,7 @@ public interface AdminMapper {
 
     AdminResponse toResponse(AdminUser admin);
 
+    @BeanMapping(nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE)
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "email", ignore = true)
     @Mapping(target = "passwordHash", ignore = true)

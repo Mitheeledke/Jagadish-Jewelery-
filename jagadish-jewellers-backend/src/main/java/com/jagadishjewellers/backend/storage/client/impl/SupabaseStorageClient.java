@@ -55,9 +55,16 @@ public class SupabaseStorageClient implements StorageClient {
 
     @Override
     public void delete(String objectPath) {
+        if (objectPath == null || objectPath.isBlank()) {
+            return;
+        }
+
+        // Ensure path has no leading slash for Supabase's remove body payload
+        String cleanPath = objectPath.startsWith("/") ? objectPath.substring(1) : objectPath;
+
         Map<String, List<String>> request = Map.of(
                 "prefixes",
-                List.of(objectPath)
+                List.of(cleanPath)
         );
 
         storageRestClient.post()

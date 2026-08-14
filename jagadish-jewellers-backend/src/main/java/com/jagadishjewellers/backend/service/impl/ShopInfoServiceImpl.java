@@ -31,7 +31,7 @@ public class ShopInfoServiceImpl implements ShopInfoService {
     @Transactional(readOnly = true)
     public ShopInfoResponse getShopInfo() {
         ShopInfo shopInfo = shopInfoRepository
-                .findFirstByDeletedFalse()
+                .findFirstActive()
                 .orElseThrow(() -> new ResourceNotFoundException("Shop information configuration not found."));
 
         return shopInfoMapper.toResponse(shopInfo);
@@ -41,7 +41,7 @@ public class ShopInfoServiceImpl implements ShopInfoService {
     public ShopInfoResponse updateShopInfo(UpdateShopInfoRequest request, String updatedBy) {
         // Create singleton configuration if absent
         ShopInfo shopInfo = shopInfoRepository
-                .findFirstByDeletedFalse()
+                .findFirstActive()
                 .orElseGet(() -> {
                     ShopInfo newShop = new ShopInfo();
                     newShop.setCreatedBy(updatedBy);

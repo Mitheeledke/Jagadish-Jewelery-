@@ -7,10 +7,13 @@ import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
+
+import com.jagadishjewellers.backend.entity.AdminUser;
+import com.jagadishjewellers.backend.repository.AdminRepository;
 
 import java.io.IOException;
 
@@ -19,7 +22,7 @@ import java.io.IOException;
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
-    private final CustomUserDetailsService userDetailsService;
+    private final AdminRepository adminRepository;
 
     @Override
     protected void doFilterInternal(
@@ -48,15 +51,16 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             // 4. Proceed if email is extracted and user context is not already authenticated
             if (userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                 
-                // Fetch complete user record (which returns your updated AdminUser object)
-                UserDetails userDetails = this.userDetailsService.loadUserByUsername(userEmail);
+                // Fetch complete user record
+                AdminUser adminUser = adminRepository.findByEmail(userEmail)
+                    .orElseThrow(() -> new UsernameNotFoundException("User not found"));
 
-                // 5. Verify token status alongside user state (isActive, enabled, etc.)
-                if (jwtService.isTokenValid(jwt, userDetails)) {
+                // 5. Verify token status alongside user state
+                if (jwtService.isTokenValid(jwt, adminUser)) {
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
-                            userDetails,
+                            adminUser,
                             null,
-                            userDetails.getAuthorities()
+                            adminUser.getAuthorities()
                     );
 
                     authToken.setDetails(
@@ -68,11 +72,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 }
             }
         } catch (Exception e) {
-            // Optional: Log token parsing or manipulation exceptions here
-            logger.error("Cannot set user authentication: {}", e);
+            // Log as DEBUG/TRACE so public endpoints don't output ERROR logs when token is expired/invalid
+            logger.debug("JWT processing skipped or failed: " + e.getMessage());
         }
 
-        // Pass control to the next filter block in the system chain execution
+        // Always pass control to the next filter block in the system chain execution
         filterChain.doFilter(request, response);
     }
 }

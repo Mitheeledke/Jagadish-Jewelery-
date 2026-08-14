@@ -31,7 +31,7 @@ public class PricingController {
     }
 
     @PutMapping
-    @PreAuthorize("hasRole('ADMIN')") // Hardens routing layer directly at compilation level
+    @PreAuthorize("hasAnyRole('SUPER_ADMIN', 'CATALOGUE_MANAGER')")
     public ResponseEntity<ApiResponse<PricingResponse>> updatePricing(
             @Valid @RequestBody UpdatePricingRequest request,
             Authentication authentication

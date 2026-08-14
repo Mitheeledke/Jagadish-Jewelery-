@@ -39,7 +39,7 @@ public class AuthController {
     @PostMapping("/refresh")
     public ResponseEntity<ApiResponse<LoginResponse>> refresh(
 
-            @RequestBody RefreshTokenRequest request){
+            @Valid @RequestBody RefreshTokenRequest request){
 
         return ResponseEntity.ok(
 
@@ -54,7 +54,7 @@ public class AuthController {
     @PostMapping("/logout")
     public ResponseEntity<ApiResponse<String>> logout(
 
-            @RequestBody RefreshTokenRequest request){
+            @Valid @RequestBody RefreshTokenRequest request){
 
         authService.logout(request.getRefreshToken());
 

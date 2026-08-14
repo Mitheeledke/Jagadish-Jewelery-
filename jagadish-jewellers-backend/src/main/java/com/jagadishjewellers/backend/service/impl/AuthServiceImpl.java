@@ -52,46 +52,37 @@ public class AuthServiceImpl implements AuthService {
                         new UsernameNotFoundException("Admin not found"));
 
         String accessToken = jwtService.generateAccessToken(admin);
-
         String refreshToken = jwtService.generateRefreshToken(admin);
 
-        refreshTokenRepository.deleteByAdminUserId(admin.getId());
+        // Fetch existing token record for this admin or initialize a new one
+        RefreshToken token = refreshTokenRepository.findByAdminUserId(admin.getId())
+                .orElseGet(() -> RefreshToken.builder().adminUser(admin).build());
 
-        RefreshToken token = RefreshToken.builder()
-                .token(refreshToken)
-                .adminUser(admin)
-                .expiresAt(
-                        LocalDateTime.now().plusDays(7)
-                )
-                .build();
+        // Update properties instead of performing DELETE + INSERT
+        token.setToken(refreshToken);
+        token.setExpiresAt(LocalDateTime.now().plusDays(7));
 
         refreshTokenRepository.save(token);
 
         admin.setLastLoginAt(LocalDateTime.now());
-
         adminRepository.save(admin);
+
         activityLogService.log(
-        ActivityLogCommand.builder()
-                .performedById(admin.getId())
-                .performedByName(admin.getName())
-                .action(ActivityAction.LOGIN)
-                .entityType(EntityType.AUTH)
-                .targetEntityId(admin.getId())
-                .title("Administrator Login")
-                .description(
-                        "Administrator " + admin.getEmail() + " logged in."
-                )
-                .build()
+            ActivityLogCommand.builder()
+                    .performedById(admin.getId())
+                    .performedByName(admin.getName())
+                    .action(ActivityAction.LOGIN)
+                    .entityType(EntityType.AUTH)
+                    .targetEntityId(admin.getId())
+                    .title("Administrator Login")
+                    .description("Administrator " + admin.getEmail() + " logged in.")
+                    .build()
         );
 
         return LoginResponse.builder()
-
                 .user(toResponse(admin))
-
                 .accessToken(accessToken)
-
                 .refreshToken(refreshToken)
-
                 .build();
     }
 
@@ -111,56 +102,49 @@ public class AuthServiceImpl implements AuthService {
         String newAccessToken = jwtService.generateAccessToken(admin);
 
         activityLogService.log(
-        ActivityLogCommand.builder()
-                .performedById(admin.getId())
-                .performedByName(admin.getName())
-                .action(ActivityAction.REFRESH_TOKEN)
-                .entityType(EntityType.AUTH)
-                .targetEntityId(admin.getId())
-                .title("Access Token Refreshed")
-                .description(
-                        "Access token refreshed for " + admin.getEmail()
-                )
-                .build()
+            ActivityLogCommand.builder()
+                    .performedById(admin.getId())
+                    .performedByName(admin.getName())
+                    .action(ActivityAction.REFRESH_TOKEN)
+                    .entityType(EntityType.AUTH)
+                    .targetEntityId(admin.getId())
+                    .title("Access Token Refreshed")
+                    .description("Access token refreshed for " + admin.getEmail())
+                    .build()
         );
 
         return LoginResponse.builder()
                 .user(toResponse(admin))
                 .accessToken(newAccessToken)
-                .refreshToken(requestRefreshToken) // Reuse the valid refresh token (or rotate if preferred)
+                .refreshToken(requestRefreshToken)
                 .build();
     }
-
 
     @Override
     public void logout(String refreshToken) { 
         RefreshToken token = refreshTokenRepository.findByToken(refreshToken)
-        .orElse(null);
+                .orElse(null);
 
         if (token != null) {
+            AdminUser admin = token.getAdminUser();
 
-                AdminUser admin = token.getAdminUser();
+            refreshTokenRepository.delete(token);
 
-                refreshTokenRepository.delete(token);
-
-                activityLogService.log(
-                        ActivityLogCommand.builder()
-                                .performedById(admin.getId())
-                                .performedByName(admin.getName())
-                                .action(ActivityAction.LOGOUT)
-                                .entityType(EntityType.AUTH)
-                                .targetEntityId(admin.getId())
-                                .title("Administrator Logout")
-                                .description(
-                                        "Administrator " + admin.getEmail() + " logged out."
-                                )
-                                .build()
-                );
+            activityLogService.log(
+                ActivityLogCommand.builder()
+                        .performedById(admin.getId())
+                        .performedByName(admin.getName())
+                        .action(ActivityAction.LOGOUT)
+                        .entityType(EntityType.AUTH)
+                        .targetEntityId(admin.getId())
+                        .title("Administrator Logout")
+                        .description("Administrator " + admin.getEmail() + " logged out.")
+                        .build()
+            );
         }
     }
-    // Implementation of authentication service methods
 
-    private AdminResponse toResponse(AdminUser admin){
+    private AdminResponse toResponse(AdminUser admin) {
         return AdminResponse.builder()
                 .id(admin.getId())
                 .name(admin.getName())
@@ -170,6 +154,5 @@ public class AuthServiceImpl implements AuthService {
                 .avatarUrl(admin.getAvatarUrl())
                 .lastLoginAt(admin.getLastLoginAt())
                 .build();
-
     }
 }

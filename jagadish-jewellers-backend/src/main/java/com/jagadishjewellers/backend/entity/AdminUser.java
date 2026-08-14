@@ -32,7 +32,7 @@ public class AdminUser extends BaseEntity implements UserDetails { // Added impl
     @Column(nullable = false, unique = true, length = 255)
     private String email;
 
-    @Column(name = "password_hash", nullable = false)
+    @Column(name = "password_hash", nullable = false, length = 255)
     private String passwordHash;
 
     @Enumerated(EnumType.STRING)
@@ -43,7 +43,7 @@ public class AdminUser extends BaseEntity implements UserDetails { // Added impl
     @Column(nullable = false, length = 20)
     private AdminStatus status;
 
-    @Column(name = "avatar_url")
+    @Column(name = "avatar_url", length = 500)
     private String avatarUrl;
 
     @Column(name = "last_login_at")

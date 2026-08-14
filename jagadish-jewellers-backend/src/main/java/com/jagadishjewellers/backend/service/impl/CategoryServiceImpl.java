@@ -20,6 +20,7 @@ import com.jagadishjewellers.backend.storage.service.StorageService;
 import com.jagadishjewellers.backend.util.SecurityUtils;
 import com.jagadishjewellers.backend.util.SlugUtil;
 import lombok.RequiredArgsConstructor;
+
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -79,22 +80,33 @@ public class CategoryServiceImpl implements CategoryService {
 
     @Override
     public CategoryResponse updateCategory(UUID categoryId,
-                                           UpdateCategoryRequest request) {
+                                        UpdateCategoryRequest request) {
 
         Category category = getCategory(categoryId);
 
         validateCategoryName(categoryId, request.getName());
 
+        // 1. STORE OLD IMAGE URL BEFORE MAPPER OVERWRITES IT!
+        String oldImageUrl = category.getImageUrl();
+
+        // 2. Map new incoming request fields onto the category
         categoryMapper.updateEntity(request, category);
 
-        category.setSlug(generateUniqueSlug(categoryId,request.getName()));
+        category.setSlug(generateUniqueSlug(categoryId, request.getName()));
 
+        // 3. Handle image replace logic
         if (request.getImage() != null && !request.getImage().isEmpty()) {
 
-            if (StringUtils.hasText(category.getImageUrl())) {
-                storageService.delete(category.getImageUrl());
+            // Delete previous image using the saved oldImageUrl string
+            if (StringUtils.hasText(oldImageUrl)) {
+                try {
+                    storageService.delete(oldImageUrl);
+                } catch (Exception e) {
+                    // Optional: log warning if old file was already missing in Supabase
+                }
             }
 
+            // Upload new image
             UploadResponse uploadResponse = storageService.upload(
                     request.getImage(),
                     BucketType.CATEGORY
@@ -114,10 +126,7 @@ public class CategoryServiceImpl implements CategoryService {
                         .entityType(EntityType.CATEGORY)
                         .targetEntityId(category.getId())
                         .title("Category Updated")
-                        .description(
-                                "Updated category: "
-                                        + category.getName()
-                        )
+                        .description("Updated category: " + category.getName())
                         .build()
         );
 
@@ -170,7 +179,12 @@ public class CategoryServiceImpl implements CategoryService {
         Category category = getCategory(categoryId);
 
         if (StringUtils.hasText(category.getImageUrl())) {
+            // try{
             storageService.delete(category.getImageUrl());
+            // }catch(Exception e){
+            //     log.warn("Could not delete image from Supabase Storage for URL: {}. Cause: {}", 
+            //          category.getImageUrl(), e.getMessage());
+            // }
         }
 
         categoryRepository.delete(category);

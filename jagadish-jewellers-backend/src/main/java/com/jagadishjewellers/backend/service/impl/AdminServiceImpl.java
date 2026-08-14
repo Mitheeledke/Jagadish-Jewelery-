@@ -57,6 +57,8 @@ public class AdminServiceImpl implements AdminService {
     @Override
     public AdminResponse createAdmin(CreateAdminRequest request) {
 
+        try{
+
         if (adminRepository.existsByEmail(request.getEmail())) {
             throw new DuplicateResourceException(
                     "Admin already exists with email: " + request.getEmail()
@@ -80,12 +82,19 @@ public class AdminServiceImpl implements AdminService {
                 .performedByName(currentAdmin.getName())
                 .action(ActivityAction.CREATE_ADMIN)
                 .entityType(EntityType.ADMIN)
+                .title("Administrator Created")
                 .targetEntityId(admin.getId())
                 .description("Created administrator: " + admin.getEmail())
                 .build()
 );
 
         return adminMapper.toResponse(admin);
+        }catch(Exception e){
+                System.err.println("=== ACTUAL ROOT CAUSE START ===");
+                e.printStackTrace();
+                System.err.println("=== ACTUAL ROOT CAUSE END ===");
+                throw e;
+        }
     }
 
     @Override
