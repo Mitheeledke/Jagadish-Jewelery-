@@ -1,22 +1,25 @@
-import axios from "axios";
+import axios, { AxiosHeaders } from "axios";
 
 const rawBaseUrl = (import.meta as any).env?.VITE_API_BASE_URL || "http://localhost:8080/api/v1";
 const API_BASE_URL = rawBaseUrl.replace(/\/$/, "");
 
 export const api = axios.create({
   baseURL: API_BASE_URL,
-  headers: {
-    "Content-Type": "application/json",
-  },
 });
 
 // Request interceptor to attach JWT bearer token
 api.interceptors.request.use(
   (config) => {
+    if (config.url?.startsWith("/auth/")) {
+      return config;
+    }
+
     const token = localStorage.getItem("jj_access_token");
     if (token) {
-      config.headers.Authorization = `Bearer ${token}`;
+      config.headers = new AxiosHeaders(config.headers);
+      config.headers.set("Authorization", `Bearer ${token}`);
     }
+
     return config;
   },
   (error) => Promise.reject(error)
@@ -39,7 +42,12 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (
+      error.response?.status === 401 &&
+      originalRequest &&
+      !originalRequest._retry &&
+      !originalRequest.url?.startsWith("/auth/")
+    ) {
       originalRequest._retry = true;
       const refreshToken = localStorage.getItem("jj_refresh_token");
 
@@ -51,12 +59,20 @@ api.interceptors.response.use(
 
           // Handle if refresh endpoint returns wrapper or direct object
           const rawData = res.data?.data ? res.data.data : res.data;
-          const { accessToken, refreshToken: newRefresh } = rawData;
+          const { accessToken, refreshToken: newRefresh, user } = rawData;
+
+          if (!accessToken || !newRefresh) {
+            throw new Error("The refresh response did not include replacement tokens.");
+          }
 
           localStorage.setItem("jj_access_token", accessToken);
           localStorage.setItem("jj_refresh_token", newRefresh);
+          if (user) {
+            localStorage.setItem("jj_user", JSON.stringify(user));
+          }
 
-          originalRequest.headers.Authorization = `Bearer ${accessToken}`;
+          originalRequest.headers = new AxiosHeaders(originalRequest.headers);
+          originalRequest.headers.set("Authorization", `Bearer ${accessToken}`);
           return api(originalRequest);
         } catch {
           localStorage.removeItem("jj_access_token");

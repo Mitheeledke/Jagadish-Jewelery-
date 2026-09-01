@@ -25,7 +25,7 @@ import { Badge } from "../../components/ui/Badge";
 import { LoadingSpinner } from "../../components/ui/LoadingSpinner";
 import { ImageUploader } from "../../components/ui/ImageUploader";
 import { api } from "../../lib/axios";
-import { Product, Category, PricingConfig, PaginatedResponse, GoldPurity, MetalType } from "../../types";
+import { Product, Category, PricingConfig } from "../../types";
 import { formatINR, calculateJewelleryPriceEstimate } from "../../lib/utils";
 import { useToast } from "../../context/ToastContext";
 
@@ -35,13 +35,13 @@ const productSchema = z.object({
   code: z.string().min(2, "Product code is required"),
   categoryId: z.string().min(1, "Category is required"),
   categoryName: z.string().optional(),
-  purity: z.enum(["24K", "22K", "18K", "14K", "Silver", "Platinum", "999 Fine"]),
-  metal: z.enum(["Yellow Gold", "Rose Gold", "White Gold", "Platinum", "Silver"]),
+  purity: z.enum(["K24", "K22", "K18", "K14", "SILVER_999", "SILVER_925"]),
+  metal: z.enum(["GOLD", "SILVER", "PLATINUM", "DIAMOND"]),
   grossWeight: z.number().min(0.1, "Gross weight must be > 0"),
   netWeight: z.number().min(0.1, "Net weight must be > 0"),
   gemstoneWeight: z.number().min(0),
   gemstoneDetails: z.string().optional(),
-  makingChargesType: z.enum(["percentage", "fixed_per_gram"]),
+  makingChargeType: z.enum(["PERCENTAGE", "FIXED"]),
   makingChargeValue: z.number().min(0),
   description: z.string().min(10, "Description must be at least 10 characters"),
   isFeatured: z.boolean(),
@@ -58,7 +58,7 @@ export const ProductManagementPage: React.FC = () => {
 
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(0);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -103,6 +103,9 @@ export const ProductManagementPage: React.FC = () => {
   const totalProducts = typeof productsData === "object" && productsData !== null
     ? productsData.total ?? productsData.totalElements ?? productsList.length
     : productsList.length;
+  const totalPages = typeof productsData === "object" && productsData !== null
+    ? productsData.totalPages ?? Math.max(1, Math.ceil(totalProducts / 10))
+    : 1;
 
   // Fetch Pricing Rates
   const { data: pricing } = useQuery<PricingConfig>({
@@ -127,13 +130,13 @@ export const ProductManagementPage: React.FC = () => {
       subtitle: "",
       code: `JJ-JW-${Math.floor(100 + Math.random() * 900)}`,
       categoryId: "",
-      purity: "22K",
-      metal: "Yellow Gold",
+      purity: "K22",
+      metal: "GOLD",
       grossWeight: 10,
       netWeight: 9.5,
       gemstoneWeight: 0.5,
       gemstoneDetails: "",
-      makingChargesType: "percentage",
+      makingChargeType: "PERCENTAGE",
       makingChargeValue: 12,
       description: "",
       isFeatured: false,
@@ -157,7 +160,7 @@ export const ProductManagementPage: React.FC = () => {
       formData.append("netWeight", String(data.netWeight));
       formData.append("gemstoneWeight", String(data.gemstoneWeight));
       formData.append("gemstoneDetails", data.gemstoneDetails || "");
-      formData.append("makingChargeType", data.makingChargesType === "fixed_per_gram" ? "FIXED" : "PERCENTAGE");
+      formData.append("makingChargeType", data.makingChargeType);
       formData.append("makingChargeValue", String(data.makingChargeValue));
       formData.append("description", data.description);
       formData.append("featured", String(Boolean(data.isFeatured)));
@@ -200,7 +203,7 @@ export const ProductManagementPage: React.FC = () => {
       formData.append("netWeight", String(data.netWeight));
       formData.append("gemstoneWeight", String(data.gemstoneWeight));
       formData.append("gemstoneDetails", data.gemstoneDetails || "");
-      formData.append("makingChargeType", data.makingChargesType === "fixed_per_gram" ? "FIXED" : "PERCENTAGE");
+      formData.append("makingChargeType", data.makingChargeType);
       formData.append("makingChargeValue", String(data.makingChargeValue));
       formData.append("description", data.description);
       formData.append("featured", String(Boolean(data.isFeatured)));
@@ -252,13 +255,13 @@ export const ProductManagementPage: React.FC = () => {
       subtitle: "",
       code: `JJ-JW-${Math.floor(100 + Math.random() * 900)}`,
       categoryId: categoriesList?.[0]?.id || "",
-      purity: "22K",
-      metal: "Yellow Gold",
+      purity: "K22",
+      metal: "GOLD",
       grossWeight: 10,
       netWeight: 9.5,
       gemstoneWeight: 0.5,
       gemstoneDetails: "",
-      makingChargesType: "percentage",
+      makingChargeType: "PERCENTAGE",
       makingChargeValue: 12,
       description: "",
       isFeatured: false,
@@ -271,52 +274,28 @@ export const ProductManagementPage: React.FC = () => {
 
   const openEditModal = (prod: Product) => {
     setEditingProduct(prod);
-    const imgs = (prod.imageUrls && prod.imageUrls.length > 0) ? prod.imageUrls : (prod.images && prod.images.length > 0 ? prod.images : [
+    const imgs = prod.imageUrls.length > 0 ? prod.imageUrls : [
       "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=800&q=80"
-    ]);
+    ];
     setProductImages(imgs);
     setPrimaryImageIdx(prod.primaryImageIndex || 0);
-
-    const mapPurity = (p: string): any => {
-      if (p === "K24" || p === "24K") return "24K";
-      if (p === "K22" || p === "22K") return "22K";
-      if (p === "K18" || p === "18K") return "18K";
-      if (p === "K14" || p === "14K") return "14K";
-      if (p === "SILVER_999" || p === "999 Fine" || p === "Silver") return "999 Fine";
-      if (p === "PLATINUM_950" || p === "Platinum") return "Platinum";
-      return "22K";
-    };
-
-    const mapMetal = (m: string): any => {
-      if (m === "GOLD" || m === "Yellow Gold") return "Yellow Gold";
-      if (m === "ROSE_GOLD" || m === "Rose Gold") return "Rose Gold";
-      if (m === "WHITE_GOLD" || m === "White Gold") return "White Gold";
-      if (m === "PLATINUM" || m === "Platinum") return "Platinum";
-      if (m === "SILVER" || m === "Silver") return "Silver";
-      return "Yellow Gold";
-    };
-
-    const mapMaking = (mk?: string): any => {
-      if (mk === "PERCENTAGE" || mk === "percentage") return "percentage";
-      return "fixed_per_gram";
-    };
 
     reset({
       title: prod.title,
       subtitle: prod.subtitle,
       code: prod.code,
       categoryId: prod.categoryId,
-      purity: mapPurity(prod.purity),
-      metal: mapMetal(prod.metal),
+      purity: prod.purity,
+      metal: prod.metal,
       grossWeight: prod.grossWeight,
       netWeight: prod.netWeight,
       gemstoneWeight: prod.gemstoneWeight,
       gemstoneDetails: prod.gemstoneDetails || "",
-      makingChargesType: mapMaking(prod.makingChargesType || (prod as any).makingChargeType),
+      makingChargeType: prod.makingChargeType,
       makingChargeValue: prod.makingChargeValue,
       description: prod.description,
-      isFeatured: prod.isFeatured ?? (prod as any).featured ?? false,
-      isNewArrival: prod.isNewArrival ?? (prod as any).newArrival ?? true,
+      isFeatured: prod.featured,
+      isNewArrival: prod.newArrival,
       inStock: prod.inStock ?? true,
       tags: prod.tags?.join(", ") || "",
     });
@@ -373,7 +352,10 @@ export const ProductManagementPage: React.FC = () => {
             type="text"
             placeholder="Filter by code or title..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(0);
+            }}
             className="w-full bg-[#FAF9F6] border border-gray-300 text-xs pl-8 pr-3 py-2.5 focus:outline-none focus:border-[#D4AF37]"
           />
           <Search className="w-4 h-4 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
@@ -386,7 +368,10 @@ export const ProductManagementPage: React.FC = () => {
               ...(categoriesList.map((c) => ({ label: c.name, value: c.id })) || []),
             ]}
             value={categoryFilter}
-            onChange={(e) => setCategoryFilter(e.target.value)}
+            onChange={(e) => {
+              setCategoryFilter(e.target.value);
+              setPage(0);
+            }}
           />
         </div>
       </div>
@@ -413,7 +398,7 @@ export const ProductManagementPage: React.FC = () => {
                 prod.netWeight,
                 prod.purity,
                 pricing?.rates || [],
-                prod.makingChargeType || prod.makingChargesType || "PERCENTAGE",
+                prod.makingChargeType,
                 prod.makingChargeValue,
                 pricing?.gstPercent || 3
               );
@@ -490,6 +475,21 @@ export const ProductManagementPage: React.FC = () => {
         </Table>
       )}
 
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between text-xs text-gray-600">
+          <span>Showing {productsList.length} of {totalProducts} products</span>
+          <div className="flex items-center gap-3">
+            <Button variant="outline" size="sm" onClick={() => setPage((current) => Math.max(0, current - 1))} disabled={page === 0}>
+              Previous
+            </Button>
+            <span>Page {page + 1} of {totalPages}</span>
+            <Button variant="outline" size="sm" onClick={() => setPage((current) => Math.min(totalPages - 1, current + 1))} disabled={page >= totalPages - 1}>
+              Next
+            </Button>
+          </div>
+        </div>
+      )}
+
       {/* Add / Edit Product Modal */}
       <Modal
         isOpen={isModalOpen}
@@ -537,11 +537,10 @@ export const ProductManagementPage: React.FC = () => {
             <Select
               label="Metal Standard"
               options={[
-                { label: "Yellow Gold", value: "Yellow Gold" },
-                { label: "Rose Gold", value: "Rose Gold" },
-                { label: "White Gold", value: "White Gold" },
-                { label: "Platinum", value: "Platinum" },
-                { label: "Silver", value: "Silver" },
+                { label: "Gold", value: "GOLD" },
+                { label: "Silver", value: "SILVER" },
+                { label: "Platinum", value: "PLATINUM" },
+                { label: "Diamond", value: "DIAMOND" },
               ]}
               {...register("metal")}
             />
@@ -549,11 +548,12 @@ export const ProductManagementPage: React.FC = () => {
             <Select
               label="Purity Hallmark"
               options={[
-                { label: "24K Fine Gold", value: "24K" },
-                { label: "22K Antique/Bridal", value: "22K" },
-                { label: "18K Diamond Standard", value: "18K" },
-                { label: "Platinum 950", value: "Platinum" },
-                { label: "Silver 999", value: "Silver" },
+                { label: "24K Fine Gold", value: "K24" },
+                { label: "22K Antique/Bridal", value: "K22" },
+                { label: "18K Diamond Standard", value: "K18" },
+                { label: "14K Everyday Wear", value: "K14" },
+                { label: "999 Fine Silver", value: "SILVER_999" },
+                { label: "925 Sterling Silver", value: "SILVER_925" },
               ]}
               {...register("purity")}
             />
@@ -595,23 +595,22 @@ export const ProductManagementPage: React.FC = () => {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <Select
-                label="Making Charges Type"
-                options={[
-                  { label: "Percentage of Gold Cost (%)", value: "percentage" },
-                  { label: "Fixed Rate Per Gram (₹/g)", value: "fixed_per_gram" },
-                ]}
-                {...register("makingChargesType")}
-              />
-
-              <Input
-                label="Making Charge Value"
-                type="number"
-                step="0.1"
-                {...register("makingChargeValue", { valueAsNumber: true })}
-                error={errors.makingChargeValue?.message}
-                required
-              />
-            </div>
+              label="Making Charges Type"
+              options={[
+                { label: "Percentage of Gold Cost (%)", value: "PERCENTAGE" },
+                { label: "Fixed Rate Per Gram (₹/g)", value: "FIXED" },
+              ]}
+              {...register("makingChargeType")}
+            />
+            <Input
+              label="Making Charge Value"
+              type="number"
+              step="0.1"
+              {...register("makingChargeValue", { valueAsNumber: true })}
+              error={errors.makingChargeValue?.message}
+              required
+            />
+          </div>
 
             <Input
               label="Gemstone Specifications"

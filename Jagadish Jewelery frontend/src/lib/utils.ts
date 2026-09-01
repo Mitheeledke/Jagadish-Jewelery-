@@ -33,20 +33,12 @@ export interface PriceBreakdown {
  * Normalizes purity values between API Enums (K24, K22, K18, K14, SILVER_999, SILVER_925)
  * and UI display strings (24K, 22K, 18K, 14K, 999 Fine, 925 Silver).
  */
-export function normalizePurityCode(purity: string): string {
-  if (!purity) return "K22";
-  const p = purity.toString().toUpperCase().trim();
-  if (p === "24K" || p === "K24") return "K24";
-  if (p === "22K" || p === "K22") return "K22";
-  if (p === "18K" || p === "K18") return "K18";
-  if (p === "14K" || p === "K14") return "K14";
-  if (p === "SILVER_999" || p === "999 FINE" || p === "999FINE" || p === "SILVER") return "SILVER_999";
-  if (p === "SILVER_925" || p === "925 SILVER" || p === "925SILVER") return "SILVER_925";
-  return p;
+export function normalizePurityCode(purity: Purity): Purity {
+  return purity;
 }
 
-export function formatPurityDisplay(purity: string): string {
-  const code = normalizePurityCode(purity);
+export function formatPurityDisplay(purity: Purity): string {
+  const code = purity;
   switch (code) {
     case "K24": return "24K Gold";
     case "K22": return "22K Gold";
@@ -54,7 +46,7 @@ export function formatPurityDisplay(purity: string): string {
     case "K14": return "14K Gold";
     case "SILVER_999": return "999 Fine Silver";
     case "SILVER_925": return "925 Sterling Silver";
-    default: return purity || "22K Gold";
+    default: return purity;
   }
 }
 
@@ -87,7 +79,7 @@ export function calculateJewelleryPriceEstimate(
   const baseGoldCost = netWeightGrams * ratePerGram;
 
   let makingChargesAmount = 0;
-  const isPercentage = makingType === "PERCENTAGE" || makingType === "percentage";
+  const isPercentage = makingType === "PERCENTAGE";
   if (isPercentage) {
     makingChargesAmount = baseGoldCost * (makingValue / 100);
   } else {

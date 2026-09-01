@@ -42,10 +42,12 @@ public class UpdateProductRequest {
 
     @NotNull(message = "Gross weight is required")
     @DecimalMin(value = "0.0", inclusive = false)
+    @Digits(integer = 8, fraction = 2, message = "Gross weight must have at most 8 digits before decimal and 2 digits after decimal")
     private BigDecimal grossWeight;
 
     @NotNull(message = "Net weight is required")
     @DecimalMin(value = "0.0", inclusive = false)
+    @Digits(integer = 8, fraction = 2, message = "Net weight must have at most 8 digits before decimal and 2 digits after decimal")
     private BigDecimal netWeight;
 
     @DecimalMin(value = "0.0")
@@ -63,11 +65,14 @@ public class UpdateProductRequest {
 
     private String description;
 
+    @NotNull(message = "Featured status is required")
     private Boolean featured;
 
-    private Boolean newArrival;
-
+    @NotNull(message = "In-stock status is required")
     private Boolean inStock;
+
+    @NotNull(message = "New arrival status is required")
+    private Boolean newArrival;
 
     @Min(0)
     private Integer primaryImageIndex;

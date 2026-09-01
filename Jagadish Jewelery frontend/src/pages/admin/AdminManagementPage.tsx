@@ -18,8 +18,9 @@ import { useToast } from "../../context/ToastContext";
 const adminSchema = z.object({
   name: z.string().min(2, "Name is required"),
   email: z.string().email("Valid email required"),
+  password: z.string(),
   role: z.enum(["SUPER_ADMIN", "CATALOGUE_MANAGER", "VIEWER"]),
-  status: z.enum(["ACTIVE", "INACTIVE", "active", "inactive"]),
+  status: z.enum(["ACTIVE", "INACTIVE"]),
 });
 
 type AdminFormData = z.infer<typeof adminSchema>;
@@ -77,6 +78,7 @@ export const AdminManagementPage: React.FC = () => {
     reset({
       name: "",
       email: "",
+      password: "",
       role: "CATALOGUE_MANAGER",
       status: "ACTIVE",
     });
@@ -88,8 +90,9 @@ export const AdminManagementPage: React.FC = () => {
     reset({
       name: user.name,
       email: user.email,
+      password: "",
       role: user.role,
-      status: (user.status?.toUpperCase() === "ACTIVE" ? "ACTIVE" : "INACTIVE") as any,
+      status: user.status === "ACTIVE" ? "ACTIVE" : "INACTIVE",
     });
     setIsModalOpen(true);
   };
@@ -100,12 +103,18 @@ export const AdminManagementPage: React.FC = () => {
   };
 
   const onSubmit = (data: AdminFormData) => {
+    if (!editingAdmin && data.password.length < 6) {
+      toast.error("Password Required", "A new staff account needs a password of at least 6 characters.");
+      return;
+    }
+
     const payload = {
       ...data,
       status: data.status.toUpperCase(),
     };
     if (editingAdmin) {
-      updateMutation.mutate({ id: editingAdmin.id, data: payload as any });
+      const { password, ...updatePayload } = payload;
+      updateMutation.mutate({ id: editingAdmin.id, data: updatePayload as any });
     } else {
       createMutation.mutate(payload as any);
     }
@@ -142,9 +151,9 @@ export const AdminManagementPage: React.FC = () => {
           </TableHeader>
           <TableBody>
             {admins?.map((user) => {
-              const avatar = user.avatarUrl || user.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80";
-              const lastLog = user.lastLoginAt || user.lastLogin || "-";
-              const isActive = user.status === "ACTIVE" || user.status === "active";
+              const avatar = user.avatarUrl || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80";
+              const lastLog = user.lastLoginAt || "-";
+              const isActive = user.status === "ACTIVE";
 
               return (
                 <TableRow key={user.id}>
@@ -191,6 +200,9 @@ export const AdminManagementPage: React.FC = () => {
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <Input label="Full Name" {...register("name")} error={errors.name?.message} required />
           <Input label="Email Address" type="email" {...register("email")} error={errors.email?.message} required />
+          {!editingAdmin && (
+            <Input label="Temporary Password" type="password" {...register("password")} error={errors.password?.message} required />
+          )}
 
           <Select
             label="Role Permissions"

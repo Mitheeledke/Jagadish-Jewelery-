@@ -17,20 +17,20 @@ export const ProductsPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const [search, setSearch] = useState(searchParams.get("search") || "");
-  const [category, setCategory] = useState(searchParams.get("category") || "all");
+  const [category, setCategory] = useState(searchParams.get("categoryId") || searchParams.get("category") || "all");
   const [purity, setPurity] = useState(searchParams.get("purity") || "all");
   const [metal, setMetal] = useState(searchParams.get("metal") || "all");
   const [minWeight, setMinWeight] = useState(searchParams.get("minWeight") || "");
   const [maxWeight, setMaxWeight] = useState(searchParams.get("maxWeight") || "");
-  const [sort, setSort] = useState(searchParams.get("sort") || "newest");
-  const [page, setPage] = useState(parseInt(searchParams.get("page") || "1", 10));
+  const [sort, setSort] = useState(searchParams.get("sort") || "createdAt,DESC");
+  const [page, setPage] = useState(Math.max(0, parseInt(searchParams.get("page") || "0", 10)));
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
 
   // Keep query params synced with URL
   useEffect(() => {
     const params: Record<string, string> = {};
     if (search) params.search = search;
-    if (category && category !== "all") params.category = category;
+    if (category && category !== "all") params.categoryId = category;
     if (purity && purity !== "all") params.purity = purity;
     if (metal && metal !== "all") params.metal = metal;
     if (minWeight) params.minWeight = minWeight;
@@ -69,7 +69,7 @@ export const ProductsPage: React.FC = () => {
     queryFn: async () => {
       const params = new URLSearchParams();
       if (search) params.append("search", search);
-      if (category && category !== "all") params.append("category", category);
+      if (category && category !== "all") params.append("categoryId", category);
       if (purity && purity !== "all") params.append("purity", purity);
       if (metal && metal !== "all") params.append("metal", metal);
       if (minWeight) params.append("minWeight", minWeight);
@@ -98,8 +98,8 @@ export const ProductsPage: React.FC = () => {
     setMetal("all");
     setMinWeight("");
     setMaxWeight("");
-    setSort("newest");
-    setPage(1);
+    setSort("createdAt,DESC");
+    setPage(0);
   };
 
   return (
@@ -127,7 +127,7 @@ export const ProductsPage: React.FC = () => {
           <Input
             placeholder="Search by code, title or stone..."
             value={search}
-            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
+            onChange={(e) => { setSearch(e.target.value); setPage(0); }}
             leftIcon={<Search className="w-4 h-4 text-gray-400" />}
           />
 
@@ -138,30 +138,32 @@ export const ProductsPage: React.FC = () => {
               ...(categoriesList.map((c) => ({ label: c.name, value: c.id })) || []),
             ]}
             value={category}
-            onChange={(e) => { setCategory(e.target.value); setPage(1); }}
+            onChange={(e) => { setCategory(e.target.value); setPage(0); }}
           />
 
           {/* Gold Purity Dropdown */}
           <Select
             options={[
               { label: "All Metal Purities", value: "all" },
-              { label: "24K Fine Gold", value: "24K" },
-              { label: "22K Antique/Bridal Gold", value: "22K" },
-              { label: "18K Solitaire Gold", value: "18K" },
-              { label: "Platinum 950", value: "Platinum" },
-              { label: "Silver 999", value: "Silver" },
+              { label: "24K Fine Gold", value: "K24" },
+              { label: "22K Antique/Bridal Gold", value: "K22" },
+              { label: "18K Solitaire Gold", value: "K18" },
+              { label: "14K Gold", value: "K14" },
+              { label: "999 Fine Silver", value: "SILVER_999" },
+              { label: "925 Sterling Silver", value: "SILVER_925" },
             ]}
             value={purity}
-            onChange={(e) => { setPurity(e.target.value); setPage(1); }}
+            onChange={(e) => { setPurity(e.target.value); setPage(0); }}
           />
 
           {/* Sort By Dropdown */}
           <Select
             options={[
-              { label: "Newest Arrivals First", value: "newest" },
-              { label: "Weight: High to Low", value: "weight_desc" },
-              { label: "Weight: Low to High", value: "weight_asc" },
-              { label: "Product Title (A-Z)", value: "title" },
+              { label: "Newest Arrivals First", value: "createdAt,DESC" },
+              { label: "Oldest Arrivals First", value: "createdAt,ASC" },
+              { label: "Weight: High to Low", value: "netWeight,DESC" },
+              { label: "Weight: Low to High", value: "netWeight,ASC" },
+              { label: "Product Title (A-Z)", value: "title,ASC" },
             ]}
             value={sort}
             onChange={(e) => setSort(e.target.value)}

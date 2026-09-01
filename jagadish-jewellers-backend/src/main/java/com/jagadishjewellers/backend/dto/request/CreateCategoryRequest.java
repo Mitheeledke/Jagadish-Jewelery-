@@ -3,6 +3,7 @@ package com.jagadishjewellers.backend.dto.request;
 
 import org.springframework.web.multipart.MultipartFile;
 import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -27,6 +28,7 @@ public class CreateCategoryRequest {
     private MultipartFile image;
 
     @NotNull(message = "Display order is required")
+    @Min(value = 0, message = "Display order is invalid")
     @Max(value = 9999, message = "Display order is invalid")
     private Integer displayOrder;
 

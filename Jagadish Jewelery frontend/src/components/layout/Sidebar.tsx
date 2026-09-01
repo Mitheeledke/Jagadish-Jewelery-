@@ -43,7 +43,7 @@ export const Sidebar: React.FC<{ isOpen?: boolean; onClose?: () => void }> = () 
 
       {/* Admin User Profile Quick Summary */}
       <div className="p-4 mx-4 my-4 bg-[#27272A] rounded-none border border-gray-800 flex items-center gap-3">
-        <img src={user?.avatar || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80"} alt={user?.name} className="w-9 h-9 rounded-full object-cover border border-[#D4AF37]" />
+        <img src={user?.avatarUrl || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80"} alt={user?.name} className="w-9 h-9 rounded-full object-cover border border-[#D4AF37]" />
         <div className="min-w-0 flex-1">
           <h4 className="text-xs font-semibold text-white truncate">{user?.name || "Admin Staff"}</h4>
           <Badge variant="gold" size="sm" className="mt-1 text-[9px]">

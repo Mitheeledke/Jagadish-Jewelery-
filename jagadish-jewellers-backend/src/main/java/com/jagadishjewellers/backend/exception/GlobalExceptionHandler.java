@@ -1,8 +1,9 @@
 package com.jagadishjewellers.backend.exception;
 
 import com.jagadishjewellers.backend.dto.response.ApiResponse;
+import com.jagadishjewellers.backend.storage.exception.FileStorageException;
 
-import java.util.Map;
+import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -96,19 +97,29 @@ public class GlobalExceptionHandler {
         }
         @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<Object> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
-        String message = String.format(
-            "Invalid format for parameter '%s'. Value '%s' is not a valid %s.",
-            ex.getName(), 
-            ex.getValue(), 
-            ex.getRequiredType() != null ? ex.getRequiredType().getSimpleName() : "type"
-        );
+        String message = "Invalid value for parameter '" + ex.getName() + "'.";
 
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(Map.of("error", "Bad Request", "message", message));
+        if (ex.getRequiredType() != null
+                && ex.getRequiredType().equals(UUID.class)) {
+                message = "Invalid UUID format for parameter '"
+                        + ex.getName() + "'.";
+        } else if (ex.getRequiredType() != null
+                && ex.getRequiredType().equals(Boolean.class)) {
+                message = "Invalid boolean value for parameter '"
+                        + ex.getName() + "'.";
+        }
+
+        return ResponseEntity.badRequest()
+                .body(ApiResponse.<Void>builder()
+                        .success(false)
+                        .message(message)
+                        .data(null)
+                        .build());
+
     }
 
         @ExceptionHandler(MissingServletRequestParameterException.class)
+
     public ResponseEntity<ApiResponse<Void>> handleMissingParams(MissingServletRequestParameterException ex) {
         String errorMessage = String.format("Required parameter '%s' of type %s is missing", 
                 ex.getParameterName(), 
@@ -122,4 +133,16 @@ public class GlobalExceptionHandler {
                         .data(null)
                         .build()); // Adjust to your custom ApiResponse structure
     }
+        @ExceptionHandler(FileStorageException.class)
+        public ResponseEntity<ApiResponse<Void>> handleFileStorage(
+                FileStorageException ex) {
+
+        return ResponseEntity.badRequest()
+                .body(ApiResponse.<Void>builder()
+                        .success(false)
+                        .message(ex.getMessage())
+                        .data(null)
+                        .build());
+        }
+
 }

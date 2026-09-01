@@ -23,8 +23,8 @@ export const ActivityLogsPage: React.FC = () => {
     : rawLogsData?.content || rawLogsData?.data || [];
 
   const filteredLogs = logsList.filter((log) => {
-    const detailsText = log.description || log.details || "";
-    const adminName = log.performedByName || log.adminName || "";
+    const detailsText = log.description || "";
+    const adminName = log.performedByName || "";
     const actionName = log.action || "";
     const q = filter.toLowerCase();
 
@@ -75,16 +75,16 @@ export const ActivityLogsPage: React.FC = () => {
             {filteredLogs.map((log) => (
               <TableRow key={log.id}>
                 <TableCell className="font-mono text-xs text-gray-500 whitespace-nowrap">
-                  {new Date(log.createdAt || log.timestamp || Date.now()).toLocaleString()}
+                  {new Date(log.createdAt || Date.now()).toLocaleString()}
                 </TableCell>
                 <TableCell className="font-bold text-xs text-[#1E1E1E]">
-                  {log.performedByName || log.adminName || "System Admin"}
+                  {log.performedByName || "System Admin"}
                 </TableCell>
                 <TableCell>
                   <Badge variant="gold" size="sm">{log.action}</Badge>
                 </TableCell>
                 <TableCell className="text-xs font-mono">{log.entityType || "SYSTEM"}</TableCell>
-                <TableCell className="text-xs text-gray-700">{log.description || log.details}</TableCell>
+                <TableCell className="text-xs text-gray-700">{log.description}</TableCell>
                 <TableCell className="font-mono text-[10px] text-gray-400">{log.ipAddress}</TableCell>
               </TableRow>
             ))}

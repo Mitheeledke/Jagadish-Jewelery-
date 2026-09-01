@@ -1,15 +1,9 @@
 import React, { useState } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
-import { Sparkles, Camera, Search, User, Menu, X, PhoneCall } from "lucide-react";
-import { Button } from "../ui/Button";
+import { Search, User, Menu, X } from "lucide-react";
 import { JJEmblemIcon } from "../common/JJLogo";
 
-interface NavbarProps {
-  onOpenConcierge: () => void;
-  onOpenVisualSearch: () => void;
-}
-
-export const Navbar: React.FC<NavbarProps> = ({ onOpenConcierge, onOpenVisualSearch }) => {
+export const Navbar: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const navigate = useNavigate();
@@ -87,25 +81,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenConcierge, onOpenVisualSea
               <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
             </form>
 
-            {/* Visual Search AI */}
-            <button
-              onClick={onOpenVisualSearch}
-              className="p-2 border border-gray-200 text-gray-700 hover:text-[#D4AF37] hover:border-[#D4AF37] hover:bg-[#F9F5E8] transition-all"
-              title="Visual Style Finder (Gemini Vision)"
-            >
-              <Camera className="w-4 h-4" />
-            </button>
-
-            {/* AI Concierge Trigger */}
-            <Button
-              variant="gold"
-              size="sm"
-              onClick={onOpenConcierge}
-              leftIcon={<Sparkles className="w-3.5 h-3.5" />}
-            >
-              AI Concierge
-            </Button>
-
             {/* Admin Portal Gateway */}
             <Link
               to="/admin/login"
@@ -118,13 +93,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenConcierge, onOpenVisualSea
 
           {/* Mobile Menu Button */}
           <div className="flex items-center gap-2 lg:hidden">
-            <button
-              onClick={onOpenConcierge}
-              className="p-2 bg-[#F9F5E8] text-[#997508] border border-[#D4AF37]/50"
-              title="AI Concierge"
-            >
-              <Sparkles className="w-4 h-4" />
-            </button>
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               className="p-2 text-[#1E1E1E] hover:text-[#D4AF37]"
@@ -163,12 +131,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenConcierge, onOpenVisualSea
           </nav>
 
           <div className="flex flex-col gap-2 pt-2">
-            <Button variant="gold" onClick={() => { setMobileMenuOpen(false); onOpenConcierge(); }} leftIcon={<Sparkles className="w-4 h-4" />}>
-              Royal AI Concierge
-            </Button>
-            <Button variant="outline" onClick={() => { setMobileMenuOpen(false); onOpenVisualSearch(); }} leftIcon={<Camera className="w-4 h-4" />}>
-              Visual Jewellery Finder
-            </Button>
             <Link
               to="/admin/login"
               onClick={() => setMobileMenuOpen(false)}

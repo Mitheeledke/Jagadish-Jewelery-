@@ -4,6 +4,8 @@ import com.jagadishjewellers.backend.storage.client.StorageClient;
 import com.jagadishjewellers.backend.storage.config.SupabaseStorageProperties;
 import com.jagadishjewellers.backend.storage.exception.FileStorageException;
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -59,25 +61,26 @@ public class SupabaseStorageClient implements StorageClient {
             return;
         }
 
-        // Ensure path has no leading slash for Supabase's remove body payload
-        String cleanPath = objectPath.startsWith("/") ? objectPath.substring(1) : objectPath;
+        String cleanPath = objectPath.startsWith("/")
+                ? objectPath.substring(1)
+                : objectPath;
 
         Map<String, List<String>> request = Map.of(
                 "prefixes",
                 List.of(cleanPath)
         );
 
-        storageRestClient.post()
-            .uri("/storage/v1/object/{bucket}/remove",
-                properties.getStorage().getBucket())
-            .headers(h -> h.setContentType(MediaType.APPLICATION_JSON))
-            .body(request)
-            .retrieve()
-            .onStatus(HttpStatusCode::isError, (req, res) -> {
-                throw new FileStorageException(
-                    "Failed to delete image from Supabase Storage. HTTP Status: "
-                        + res.getStatusCode());
-            })
-            .toBodilessEntity();
+        storageRestClient.method(HttpMethod.DELETE)
+                .uri("/storage/v1/object/{bucket}",
+                        properties.getStorage().getBucket())
+                .headers(h -> h.setContentType(MediaType.APPLICATION_JSON))
+                .body(request)
+                .retrieve()
+                .onStatus(HttpStatusCode::isError, (req, res) -> {
+                    throw new FileStorageException(
+                            "Failed to delete image from Supabase Storage. HTTP Status: "
+                                    + res.getStatusCode());
+                })
+                .toBodilessEntity();
     }
 }

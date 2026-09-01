@@ -97,7 +97,7 @@ export const HomePage: React.FC = () => {
             <div>
               <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider block">24K Fine Gold</span>
               <span className="font-mono font-bold text-lg text-[#1E1E1E]">
-                ₹{((pricing?.rates.find((r) => r.purity === "24K")?.ratePerGram || 7450) * 10).toLocaleString()}
+                ₹{((pricing?.rates.find((r) => r.purity === "K24")?.ratePerGram || 7450) * 10).toLocaleString()}
               </span>
             </div>
             <span className="text-[10px] text-[#997508] bg-[#F9F5E8] px-2 py-1 font-semibold">/ 10 Grams</span>
@@ -107,7 +107,7 @@ export const HomePage: React.FC = () => {
             <div>
               <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider block">22K Ornamental Gold</span>
               <span className="font-mono font-bold text-lg text-[#1E1E1E]">
-                ₹{((pricing?.rates.find((r) => r.purity === "22K")?.ratePerGram || 6830) * 10).toLocaleString()}
+                ₹{((pricing?.rates.find((r) => r.purity === "K22")?.ratePerGram || 6830) * 10).toLocaleString()}
               </span>
             </div>
             <span className="text-[10px] text-[#997508] bg-[#F9F5E8] px-2 py-1 font-semibold">/ 10 Grams</span>
@@ -117,7 +117,7 @@ export const HomePage: React.FC = () => {
             <div>
               <span className="text-[10px] text-gray-500 font-bold uppercase tracking-wider block">18K Diamond Standard</span>
               <span className="font-mono font-bold text-lg text-[#1E1E1E]">
-                ₹{((pricing?.rates.find((r) => r.purity === "18K")?.ratePerGram || 5590) * 10).toLocaleString()}
+                ₹{((pricing?.rates.find((r) => r.purity === "K18")?.ratePerGram || 5590) * 10).toLocaleString()}
               </span>
             </div>
             <span className="text-[10px] text-[#997508] bg-[#F9F5E8] px-2 py-1 font-semibold">/ 10 Grams</span>

@@ -58,7 +58,7 @@ export const TableCell: React.FC<React.TdHTMLAttributes<HTMLTableCellElement>> =
   className,
   ...props
 }) => (
-  <px-4 className={cn("px-4 py-3.5 align-middle text-xs text-gray-700", className)} {...props}>
+  <td className={cn("px-4 py-3.5 align-middle text-xs text-gray-700", className)} {...props}>
     {children}
-  </px-4>
+  </td>
 );

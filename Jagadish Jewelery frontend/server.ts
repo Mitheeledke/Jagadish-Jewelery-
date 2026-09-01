@@ -1,7 +1,6 @@
 import express from "express";
 import path from "path";
 import { createServer as createViteServer } from "vite";
-import { GoogleGenAI } from "@google/genai";
 
 const app = express();
 const PORT = 3000;
@@ -436,15 +435,6 @@ let activityLogsData = [
     timestamp: new Date(Date.now() - 86400000).toISOString()
   }
 ];
-
-// Gemini Client Setup
-function getGeminiClient() {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    throw new Error("GEMINI_API_KEY is required in environment");
-  }
-  return new GoogleGenAI({ apiKey });
-}
 
 // REST API Router under /api/v1
 const api = express.Router();
@@ -885,111 +875,10 @@ api.get("/activity-logs", (req, res) => {
     number: 0
   }, "Activity logs fetched successfully");
 });
+/*
 
-// -------------------------------------------------------------
-// 8) Gemini AI endpoints for Jewellery Concierge & Visual Style Finder
-// -------------------------------------------------------------
-api.post("/ai/chat", async (req, res) => {
-  try {
-    const { messages } = req.body;
-    const ai = getGeminiClient();
-
-    const systemPrompt = `You are "Saraswati", the Head Jewellery Concierge & Master Stylist for Jagadish Jewellers - a legendary Indian luxury heritage house since 1982.
-    Tone: Warm, highly respectful, cultured, expert, and regal.
-    Product knowledge: We offer 22K/24K antique gold temple necklaces, Kundan/Polki bridal sets, GIA/IGI certified solitaire diamond rings, handcrafted bangles, and bespoke wedding jewels.
     Daily Rates Context: 24K Gold is ₹7,450/g, 22K Gold is ₹6,830/g, 18K Gold is ₹5,590/g.
-    Provide elegant, helpful jewellery styling advice, gold purity guidance, investment tips, bridal pairing recommendations, or custom design answers. Keep responses concise, regal, and structured with elegant markdown.`;
-
-    const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
-      contents: [
-        { role: "user", parts: [{ text: `${systemPrompt}\n\nUser Question: ${messages[messages.length - 1]?.content || "Tell me about your bridal collection"}` }] }
-      ]
-    });
-
-    const replyText = response.text || "Welcome to Jagadish Jewellers. How may I assist your jewellery selection today?";
-    return sendSuccess(res, { reply: replyText }, "AI response generated");
-  } catch (err: any) {
-    console.error("Gemini AI Chat Error:", err);
-    return sendError(res, "Failed to consult AI Concierge: " + err?.message, 500);
-  }
-});
-
-api.post("/ai/analyze-image", async (req, res) => {
-  try {
-    const { imageBase64, mimeType = "image/jpeg" } = req.body;
-    if (!imageBase64) {
-      return sendError(res, "imageBase64 is required", 400);
-    }
-
-    const ai = getGeminiClient();
-    const cleanBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, "");
-
-    const prompt = `You are the Lead Gemologist & Senior Jewellery Appraiser at Jagadish Jewellers.
-    Analyze this uploaded jewellery photo carefully:
-    1. Identify the type of jewellery (Necklace, Ring, Jhumka, Bangle, Pendant, Choker).
-    2. Metal & Purity estimation (Yellow Gold 22K/24K, White Gold 18K, Rose Gold, Platinum).
-    3. Gemstone & Craftsmanship analysis (Polki, Kundan, Solitaire Diamond, Ruby, Emerald, Pearl, Nakashi Temple Work).
-    4. Style Classification (Heritage Antique, Royal Nizam, Modern Minimalist, Contemporary Cocktail).
-    5. Styling & Occasion Recommendations (Bridal Trousseau, Festive Celebration, Cocktail Gala, Everyday Luxury).
-    Provide a luxurious, beautifully formatted report in markdown with clear bullet points.`;
-
-    const response = await ai.models.generateContent({
-      model: "gemini-3.1-pro-preview",
-      contents: [
-        {
-          parts: [
-            { text: prompt },
-            {
-              inlineData: {
-                data: cleanBase64,
-                mimeType: mimeType
-              }
-            }
-          ]
-        }
-      ]
-    });
-
-    return sendSuccess(res, { analysis: response.text }, "Image analysis completed");
-  } catch (err: any) {
-    console.error("Gemini Image Analysis Error:", err);
-    return sendError(res, "Failed to analyze jewellery image: " + err?.message, 500);
-  }
-});
-
-api.post("/ai/tts", async (req, res) => {
-  try {
-    const { text } = req.body;
-    if (!text) return sendError(res, "Text required", 400);
-
-    const ai = getGeminiClient();
-    const response = await ai.models.generateContent({
-      model: "gemini-3.1-flash-tts-preview",
-      contents: [
-        {
-          parts: [
-            { text: `Read this message warmly and gracefully as the Jagadish Jewellers royal concierge: ${text.slice(0, 300)}` }
-          ]
-        }
-      ],
-      config: {
-        responseMimeType: "audio/mp3"
-      }
-    });
-
-    const candidates = response.candidates;
-    if (candidates && candidates[0]?.content?.parts?.[0]?.inlineData) {
-      const audioData = candidates[0].content.parts[0].inlineData.data;
-      return sendSuccess(res, { audioBase64: audioData, mimeType: "audio/mp3" }, "TTS generated");
-    } else {
-      return sendSuccess(res, { audioBase64: null, note: "Audio synthesis fallback" }, "TTS fallback");
-    }
-  } catch (err: any) {
-    console.error("TTS Error:", err);
-    return sendError(res, "TTS generation failed", 500);
-  }
-});
+*/
 
 // Mount /api/v1 router
 app.use("/api/v1", api);

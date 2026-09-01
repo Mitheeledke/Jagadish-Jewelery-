@@ -18,6 +18,7 @@ const categorySchema = z.object({
   name: z.string().min(2, "Category name is required"),
   description: z.string().min(5, "Description is required"),
   displayOrder: z.number().min(1),
+  active: z.boolean(),
 });
 
 type CategoryFormData = z.infer<typeof categorySchema>;
@@ -58,7 +59,7 @@ export const CategoryManagementPage: React.FC = () => {
       formData.append("name", data.name);
       formData.append("description", data.description);
       formData.append("displayOrder", String(data.displayOrder));
-      formData.append("active", "true");
+      formData.append("active", String(data.active));
 
       if (selectedImageFile) {
         formData.append("image", selectedImageFile);
@@ -80,7 +81,7 @@ export const CategoryManagementPage: React.FC = () => {
       formData.append("name", data.name);
       formData.append("description", data.description);
       formData.append("displayOrder", String(data.displayOrder));
-      formData.append("active", "true");
+      formData.append("active", String(data.active));
 
       if (selectedImageFile) {
         formData.append("image", selectedImageFile);
@@ -115,6 +116,7 @@ export const CategoryManagementPage: React.FC = () => {
       name: "",
       description: "",
       displayOrder: (categoriesList.length || 0) + 1,
+      active: true,
     });
     setIsModalOpen(true);
   };
@@ -126,6 +128,7 @@ export const CategoryManagementPage: React.FC = () => {
       name: cat.name,
       description: cat.description,
       displayOrder: cat.displayOrder,
+      active: cat.active ?? true,
     });
     setIsModalOpen(true);
   };
@@ -179,7 +182,7 @@ export const CategoryManagementPage: React.FC = () => {
           </TableHeader>
           <TableBody>
             {categoriesList.map((cat) => {
-              const catImg = cat.imageUrl || cat.image || "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=800&q=80";
+              const catImg = cat.imageUrl || "https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=800&q=80";
 
               return (
                 <TableRow key={cat.id}>
@@ -194,7 +197,7 @@ export const CategoryManagementPage: React.FC = () => {
                   <span className="text-[10px] text-gray-400 font-mono">{cat.slug}</span>
                 </TableCell>
                 <TableCell className="max-w-xs text-xs text-gray-600 truncate">{cat.description}</TableCell>
-                <TableCell className="font-mono font-bold text-xs">{cat.productCount} Items</TableCell>
+                <TableCell className="font-mono font-bold text-xs">{cat.productCount ?? "—"} Items</TableCell>
                 <TableCell className="text-right">
                   <div className="flex items-center justify-end gap-2">
                     <button
@@ -266,6 +269,11 @@ export const CategoryManagementPage: React.FC = () => {
             error={errors.description?.message}
             required
           />
+
+          <label className="flex items-center gap-2 text-xs font-semibold text-gray-700 cursor-pointer">
+            <input type="checkbox" {...register("active")} className="w-4 h-4 text-[#D4AF37]" />
+            <span>Visible in public catalogue</span>
+          </label>
 
           <div className="flex justify-end gap-3 pt-4 border-t border-gray-200">
             <Button type="button" variant="outline" onClick={closeModal}>

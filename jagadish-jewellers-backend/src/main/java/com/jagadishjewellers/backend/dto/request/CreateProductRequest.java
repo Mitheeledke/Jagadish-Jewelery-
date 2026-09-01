@@ -42,10 +42,12 @@ public class CreateProductRequest {
 
     @NotNull(message = "Gross weight is required")
     @DecimalMin(value = "0.0", inclusive = false)
+    @Digits(integer = 8, fraction = 2, message = "Gross weight must have at most 8 digits before decimal and 2 digits after decimal")
     private BigDecimal grossWeight;
 
     @NotNull(message = "Net weight is required")
     @DecimalMin(value = "0.0", inclusive = false)
+    @Digits(integer = 8, fraction = 2, message = "Net weight must have at most 8 digits before decimal and 2 digits after decimal")
     private BigDecimal netWeight;
 
     @DecimalMin(value = "0.0")

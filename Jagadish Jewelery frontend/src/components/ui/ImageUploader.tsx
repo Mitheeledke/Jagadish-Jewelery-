@@ -19,7 +19,7 @@ export const ImageUploader: React.FC<ImageUploaderProps> = ({
     const files = e.target.files;
     if (!files || files.length === 0) return;
 
-    const selectedFiles = Array.from(files).filter((file) => file.type.startsWith("image/"));
+    const selectedFiles = (Array.from(files) as File[]).filter((file) => file.type.startsWith("image/"));
     if (selectedFiles.length === 0) return;
 
     const newImages = [...images, ...selectedFiles].slice(0, maxImages);

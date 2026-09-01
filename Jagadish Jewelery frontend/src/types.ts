@@ -1,14 +1,29 @@
-export type Purity = "K24" | "K22" | "K18" | "K14" | "SILVER_999" | "SILVER_925" | "24K" | "22K" | "18K" | "14K" | "Silver" | "Platinum" | "999 Fine";
-export type GoldPurity = Purity; // Alias for backward compatibility
+export type Purity = "K24" | "K22" | "K18" | "K14" | "SILVER_999" | "SILVER_925";
 
-export type MetalType = "GOLD" | "SILVER" | "PLATINUM" | "DIAMOND" | "Yellow Gold" | "Rose Gold" | "White Gold" | "Platinum" | "Silver";
+export type MetalType = "GOLD" | "SILVER" | "PLATINUM" | "DIAMOND";
 
-export type MakingChargeType = "PERCENTAGE" | "FIXED" | "percentage" | "fixed_per_gram";
+export type MakingChargeType = "PERCENTAGE" | "FIXED";
 
 export type Role = "SUPER_ADMIN" | "CATALOGUE_MANAGER" | "VIEWER";
 export type AdminRole = Role; // Alias for backward compatibility
 
-export type AdminStatus = "ACTIVE" | "INACTIVE" | "DELETED" | "active" | "inactive";
+export type AdminStatus = "ACTIVE" | "INACTIVE" | "DELETED";
+export type EntityType = "AUTH" | "ADMIN" | "CATEGORY" | "PRODUCT" | "PRICING" | "SHOP_INFO";
+export type ActivityAction =
+  | "LOGIN"
+  | "LOGOUT"
+  | "REFRESH_TOKEN"
+  | "CREATE_ADMIN"
+  | "UPDATE_ADMIN"
+  | "DELETE_ADMIN"
+  | "CREATE_CATEGORY"
+  | "UPDATE_CATEGORY"
+  | "DELETE_CATEGORY"
+  | "CREATE_PRODUCT"
+  | "UPDATE_PRODUCT"
+  | "DELETE_PRODUCT"
+  | "UPDATE_PRICING"
+  | "UPDATE_SHOP_INFO";
 
 export interface Category {
   id: string;
@@ -16,7 +31,7 @@ export interface Category {
   slug: string;
   description: string;
   imageUrl?: string;
-  image?: string; // Compatibility alias
+  image?: string; // alias from mock API
   productCount?: number;
   displayOrder: number;
   active?: boolean;
@@ -38,15 +53,15 @@ export interface Product {
   gemstoneWeight: number; // in grams/carats
   gemstoneDetails: string;
   makingChargeType?: MakingChargeType;
-  makingChargesType?: MakingChargeType; // Compatibility alias
+  makingChargesType?: MakingChargeType; // alias from mock API
   makingChargeValue: number;
-  featured?: boolean;
-  isFeatured?: boolean; // Compatibility alias
-  newArrival?: boolean;
-  isNewArrival?: boolean; // Compatibility alias
+  featured: boolean;
+  isFeatured?: boolean; // alias from mock API
+  newArrival: boolean;
+  isNewArrival?: boolean; // alias from mock API
   inStock: boolean;
   imageUrls?: string[];
-  images?: string[]; // Compatibility alias
+  images?: string[]; // alias from mock API
   primaryImageUrl?: string;
   primaryImageIndex: number;
   description: string;
@@ -98,27 +113,24 @@ export interface AdminUser {
   email: string;
   role: Role;
   avatarUrl?: string | null;
-  avatar?: string; // Compatibility alias
   status: AdminStatus;
   lastLoginAt?: string | null;
-  lastLogin?: string; // Compatibility alias
 }
 
 export interface ActivityLog {
   id: string;
   performedById?: string;
   performedByName?: string;
-  adminId?: string; // Compatibility alias
-  adminName?: string; // Compatibility alias
-  action: string;
-  entityType?: string;
+  adminName?: string; // alias from mock API
+  action: ActivityAction;
+  entityType?: EntityType;
   targetEntityId?: string;
   title?: string;
   details?: string;
   description?: string;
-  timestamp?: string; // Compatibility alias
   ipAddress: string;
   createdAt?: string;
+  timestamp?: string; // alias from mock API
 }
 
 export interface ApiResponse<T> {

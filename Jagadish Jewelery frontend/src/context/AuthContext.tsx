@@ -36,7 +36,7 @@ const normalizeUser = (payload: any): AdminUser | null => {
     email,
     role,
     status: (source.status ?? "ACTIVE") as AdminUser["status"],
-    avatarUrl: source.avatarUrl ?? source.avatar ?? null,
+    avatarUrl: source.avatarUrl ?? null,
   };
 };
 
