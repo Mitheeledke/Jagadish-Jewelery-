@@ -53,6 +53,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/products/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/categories/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/pricing/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/shop-info").permitAll()
 
                         //only Super Admin can create Admins
                         .requestMatchers("/api/v1/admins/**")
@@ -60,7 +61,7 @@ public class SecurityConfig {
                         // 3. Admin / Manager Access Only (POST, PUT, PATCH, DELETE operations)
                         .requestMatchers(HttpMethod.POST, "/api/v1/products/**", "/api/v1/categories/**", "/api/v1/pricing/**")
                             .hasAnyRole("SUPER_ADMIN", "CATALOGUE_MANAGER")
-                        .requestMatchers(HttpMethod.PUT, "/api/v1/products/**", "/api/v1/categories/**", "/api/v1/pricing/**")
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/products/**", "/api/v1/categories/**", "/api/v1/pricing/**","/api/v1/shop-info")
                             .hasAnyRole("SUPER_ADMIN", "CATALOGUE_MANAGER")
                         .requestMatchers(HttpMethod.PATCH, "/api/v1/products/**", "/api/v1/categories/**", "/api/v1/pricing/**")
                             .hasAnyRole("SUPER_ADMIN", "CATALOGUE_MANAGER")
